@@ -57,7 +57,8 @@ The site is the one that every package of the group gets: its generic part is in
 | Where | What |
 | :--- | :--- |
 | `stubs/docs/` | The generic part of the site, published in every project. |
-| `docs/astro.extend.mjs` | What a package adds to the Starlight configuration: plugins and groups of the menu (a library adds its API reference). Optional, not published. |
+| `docs/astro.extend.mjs` | What a package adds to the Starlight configuration, all of it optional: `plugins` (a library adds the reference of its API), `sidebar` (groups of the menu), `customCss`, `integrations` (a library of components adds Vue for its live examples) and `vite` (aliases, plugins), merged with the ones of the site. Not published. |
+| `docs/data/index.md` | The home page, when the package writes it itself (else it is made from `package.json`). Not published. |
 | `docs/scripts/pages.mjs` | The pages that this package alone writes: it calls `extract.mjs` and `project.mjs`. Not published. |
 | `docs/scripts/extract.mjs` | Reads the configuration files and the tools themselves, and writes the page of each tool. |
 | `docs/scripts/project.mjs` | Reads `tools/make/`, `stubs/githooks/` and `.gitlab/ci/parts/`, and writes the pages Makefile targets, Git hooks, GitLab CI, and Install and setup. |

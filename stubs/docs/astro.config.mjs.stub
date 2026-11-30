@@ -8,8 +8,13 @@ const site = JSON.parse(
   readFileSync(new URL('./src/site.json', import.meta.url), 'utf8'),
 )
 
-// What this package adds to the site, in docs/astro.extend.mjs (optional): Starlight plugins and groups of the menu. A library
-// adds its API reference there. The file is the project's: the setup does not publish it.
+// What this package adds to the site, in docs/astro.extend.mjs (optional), all of it optional too:
+//   plugins       Starlight plugins (a library adds the reference of its API with TypeDoc)
+//   sidebar       groups of the menu, after the ones of the folders of pages
+//   customCss     style sheets, after the one of the site
+//   integrations  Astro integrations (a library of components adds the one of Vue, to show its examples)
+//   vite          the Vite options of the package (plugins, aliases, preprocessors), merged with the ones of the site
+// The file is the project's: the setup does not publish it.
 const extension = new URL('./astro.extend.mjs', import.meta.url)
 const extend = existsSync(extension) ? (await import(/* @vite-ignore */ extension.href)).default : {}
 
@@ -17,6 +22,8 @@ const extend = existsSync(extension) ? (await import(/* @vite-ignore */ extensio
 // ("" for the latest, "1.2.3/" for a release, "next/" for main).
 const siteRoot = process.env.DOCS_SITE_ROOT ?? '/'
 const folder = process.env.DOCS_FOLDER ?? ''
+
+const vite = extend.vite ?? {}
 
 export default defineConfig({
   // A link to another site opens in a new tab, in the pages as well as in the tables of the settings.
@@ -42,7 +49,10 @@ export default defineConfig({
   base: `${siteRoot}${folder}`,
   outDir: process.env.DOCS_OUT ?? './dist',
   vite: {
+    ...vite,
+    plugins: vite.plugins ?? [],
     define: {
+      ...vite.define,
       'import.meta.env.PUBLIC_DOCS_VERSION': JSON.stringify(
         process.env.DOCS_VERSION ?? site.version,
       ),
@@ -69,7 +79,7 @@ export default defineConfig({
         SocialIcons: './src/components/RepositoryLink.astro',
       },
       routeMiddleware: './src/route-middleware.ts',
-      customCss: ['./src/styles/custom.css'],
+      customCss: ['./src/styles/custom.css', ...(extend.customCss ?? [])],
       // One group for each folder of pages: scripts/generate.mjs writes the list in src/site.json.
       plugins: extend.plugins ?? [],
       sidebar: [
@@ -80,5 +90,6 @@ export default defineConfig({
         ...(extend.sidebar ?? []),
       ],
     }),
+    ...(extend.integrations ?? []),
   ],
 })

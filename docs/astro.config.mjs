@@ -1,12 +1,17 @@
 import starlight from '@astrojs/starlight'
 import { defineConfig } from 'astro/config'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import rehypeExternalLinks from 'rehype-external-links'
 
 // The name and the description come from the package: src/site.json is written by scripts/generate.mjs.
 const site = JSON.parse(
   readFileSync(new URL('./src/site.json', import.meta.url), 'utf8'),
 )
+
+// What this package adds to the site, in docs/astro.extend.mjs (optional): Starlight plugins and groups of the menu. A library
+// adds its API reference there. The file is the project's: the setup does not publish it.
+const extension = new URL('./astro.extend.mjs', import.meta.url)
+const extend = existsSync(extension) ? (await import(/* @vite-ignore */ extension.href)).default : {}
 
 // Where the site is served ("/" on a domain, "/js-dev-tools/" on GitHub Pages), and the folder of this version in it
 // ("" for the latest, "1.2.3/" for a release, "next/" for main).
@@ -66,10 +71,14 @@ export default defineConfig({
       routeMiddleware: './src/route-middleware.ts',
       customCss: ['./src/styles/custom.css'],
       // One group for each folder of pages: scripts/generate.mjs writes the list in src/site.json.
-      sidebar: site.sidebar.map(({ label, directory }) => ({
-        label,
-        items: [{ autogenerate: { directory } }],
-      })),
+      plugins: extend.plugins ?? [],
+      sidebar: [
+        ...site.sidebar.map(({ label, directory }) => ({
+          label,
+          items: [{ autogenerate: { directory } }],
+        })),
+        ...(extend.sidebar ?? []),
+      ],
     }),
   ],
 })

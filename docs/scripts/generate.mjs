@@ -107,7 +107,7 @@ ${site.description ?? ''}
 ## Install
 
 \`\`\`bash
-npm install --save-dev ${manifest.name}
+npm install ${manifest.name}
 \`\`\`
 
 This is the documentation of version **${version}**.

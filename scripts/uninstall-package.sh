@@ -91,6 +91,13 @@ plan() {
         # The Makefile that the setup generated goes; one with the project's own targets stays
         cmp -s "$mine" "$generated" && ours=true
         ;;
+      docs/*)
+        # The documentation site: removed when it is what the package publishes, or with --force (before the thin files:
+        # docs/astro.config.mjs is not one)
+        if [[ "$state" == "same" ]] || [[ "$customized" == "true" ]]; then
+          ours=true
+        fi
+        ;;
       *.config.mjs | .markdownlint.json)
         # A thin file points at config/dev-tools/: without it, it would point at nothing
         grep -qF "config/dev-tools/" "$mine" && ours=true

@@ -6,9 +6,10 @@
 // The pages come from three places, in this order:
 //   docs/scripts/pages.mjs      the pages that this package alone can write (optional): its default export receives
 //                               { root, dataDir, site, banner, highlight, version, latest, siteRoot } and returns
-//                               { pages: Map<path, Markdown>, note?: string }
+//                               { pages: Map<path, Markdown>, note?: string, skipMenu?: string[] }
+//                               (skipMenu: folders of pages whose group of the menu the package writes itself)
 //   docs/data/guides/*.md       the guides, written by hand, with their own front matter
-//   a home page                 made from package.json, unless pages.mjs wrote one
+//   a home page                 docs/data/index.md if there is one, else made from package.json, unless pages.mjs wrote one
 //
 // Environment (all optional):
 //   DOCS_VERSION    the version this build documents; "next" for the state of main (default: the one of package.json)
@@ -67,6 +68,8 @@ const {
 // 1. What this package alone can write.
 let pages = new Map()
 let note = ''
+// The folders of pages whose group of the menu the package writes itself, in docs/astro.extend.mjs
+let skipMenu = []
 const hook = join(docs, 'scripts/pages.mjs')
 if (existsSync(hook)) {
   const result = await (
@@ -81,6 +84,7 @@ if (existsSync(hook)) {
   })
   pages = result.pages
   note = result.note ?? ''
+  skipMenu = result.skipMenu ?? []
 }
 
 // 2. The guides.
@@ -92,6 +96,9 @@ if (existsSync(guides)) {
 }
 
 // 3. The home page, unless the package wrote its own.
+if (!pages.has('index.md') && existsSync(join(dataDir, 'index.md'))) {
+  pages.set('index.md', readFileSync(join(dataDir, 'index.md'), 'utf8'))
+}
 if (!pages.has('index.md')) {
   pages.set(
     'index.md',
@@ -133,7 +140,10 @@ for (const [name, text] of pages) {
 // The menu: one group for each folder of pages, in this order.
 const order = ['guides', 'project', 'tools', 'reference']
 const folders = new Set(
-  [...pages.keys()].filter((n) => n.includes('/')).map((n) => n.split('/')[0]),
+  [...pages.keys()]
+    .filter((n) => n.includes('/'))
+    .map((n) => n.split('/')[0])
+    .filter((folder) => !skipMenu.includes(folder)),
 )
 site.sidebar = [...folders]
   .sort((a, b) => order.indexOf(a) - order.indexOf(b))

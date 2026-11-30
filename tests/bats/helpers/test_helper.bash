@@ -228,7 +228,7 @@ make_installed_project() {
   printf '{\n  "name": "acme-sample"\n}\n' > "${PROJECT}/package.json"
 
   (cd "${PROJECT}" && bash "${PACKAGE}/scripts/setup-project.sh" --silent) > /dev/null 2>&1
-  for group in quality style testing; do
+  for group in quality style testing docs; do
     (cd "${PROJECT}" && bash "${PACKAGE}/scripts/setup-project.sh" "--publish=${group}" --silent) > /dev/null 2>&1
   done
 }

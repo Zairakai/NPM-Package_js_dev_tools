@@ -125,7 +125,7 @@ pages:
     - bash docs/scripts/publish.sh
   # The next jobs of the runner must not find (and lint) the docs dependencies or what they generate.
   after_script:
-    - rm -rf docs/node_modules docs/.vitepress/dist docs/.vitepress/cache
+    - rm -rf docs/node_modules docs/dist docs/.astro docs/.vitepress/dist docs/.vitepress/cache
     - git clean -fdXq docs || true
   artifacts:
     paths:

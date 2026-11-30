@@ -91,9 +91,10 @@ teardown() {
 # Documentation
 # ================
 
-@test "the README shows the icon, not the banner" {
-  assert_file_contains "${PROJECT_ROOT}/README.md" "assets/icon.png"
-  assert_file_not_contains "${PROJECT_ROOT}/README.md" "banner"
+@test "the README opens with the banner" {
+  assert_file_contains "${PROJECT_ROOT}/README.md" "assets/banner.png"
+  run head -n 1 "${PROJECT_ROOT}/README.md"
+  [[ "$output" == '<p align="center">' ]]
 }
 
 @test "the title of the README is the name of the project, without code" {
@@ -107,17 +108,42 @@ teardown() {
   assert_file_contains "${PROJECT_ROOT}/README.md" "<summary>"
 }
 
-# The site of documentation takes the guide after the first horizontal rule of the README
-@test "the README has the horizontal rule that starts the guide of the documentation site" {
-  run grep -c '^---$' "${PROJECT_ROOT}/README.md"
-  [ "$status" -eq 0 ]
-  [ "$output" -ge 1 ]
-}
-
 @test "the documentation site keeps its sources" {
-  for file in package.json index.md scripts/generate.mjs scripts/publish.sh .vitepress/config.ts; do
+  for file in package.json package-lock.json astro.config.mjs scripts/extract.mjs scripts/project.mjs scripts/generate.mjs scripts/publish.sh \
+    src/route-middleware.ts src/components/VersionSelect.astro src/components/Footer.astro data/reasons.json data/intros.json; do
     assert_file_exists "${PROJECT_ROOT}/docs/${file}"
   done
+}
+
+@test "only the latest version of the documentation is indexed, at the root of the site" {
+  assert_file_contains "${PROJECT_ROOT}/docs/src/route-middleware.ts" "canonical"
+  assert_file_contains "${PROJECT_ROOT}/docs/src/route-middleware.ts" "noindex"
+}
+
+@test "the documentation site of the package is the one that the setup publishes (stubs/docs)" {
+  for file in astro.config.mjs scripts/site.mjs scripts/generate.mjs scripts/publish.sh data/site.json \
+    src/content.config.ts src/route-middleware.ts src/styles/custom.css \
+    src/components/Footer.astro src/components/RepositoryLink.astro src/components/VersionSelect.astro; do
+    assert_file_exists "${PROJECT_ROOT}/stubs/docs/${file}.stub"
+    run cmp "${PROJECT_ROOT}/stubs/docs/${file}.stub" "${PROJECT_ROOT}/docs/${file}"
+    [ "$status" -eq 0 ]
+  done
+}
+
+@test "the setup publishes the documentation site, in all and as a group" {
+  assert_file_contains "${PROJECT_ROOT}/scripts/setup-project.sh" '["docs"]="docs"'
+  assert_file_contains "${PROJECT_ROOT}/scripts/setup-project.sh" "publish_docs()"
+  assert_file_contains "${PROJECT_ROOT}/scripts/setup-state.sh" "SETUP_GROUPS=(quality style testing docs)"
+}
+
+@test "the generated pages and assets of the documentation are not committed, nor published to npm" {
+  assert_file_contains "${PROJECT_ROOT}/.gitignore" "/docs/src/content/docs/"
+  assert_file_contains "${PROJECT_ROOT}/.gitignore" "/docs/node_modules"
+  assert_file_not_contains "${PROJECT_ROOT}/package.json" '"docs/"'
+}
+
+@test "the pipeline publishes the documentation with the script of the project" {
+  assert_file_contains "${PROJECT_ROOT}/.gitlab/ci/parts/publish.yml" "bash docs/scripts/publish.sh"
 }
 
 # Git

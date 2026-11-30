@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://gitlab.com/zairakai/npm-packages/js-dev-tools/-/raw/main/assets/icon.png" alt="JS Dev Tools" width="160">
+  <img src="https://gitlab.com/zairakai/npm-packages/js-dev-tools/-/raw/main/assets/banner.png" alt="JS Dev Tools: the development toolkit of the Zairakai JavaScript and TypeScript projects" width="720">
 </p>
 
 # JS Dev Tools
@@ -23,10 +23,6 @@
 
 One unified toolkit to set up JavaScript/TypeScript quality tooling. Context-aware by default: it adapts to both standalone packages and full-stack applications.
 
-**Documentation: [js-dev-tools-3fa149.gitlab.io][docs]**
-
----
-
 ## Why @zairakai/js-dev-tools?
 
 | Concept | Benefit |
@@ -37,8 +33,6 @@ One unified toolkit to set up JavaScript/TypeScript quality tooling. Context-awa
 | **Auto-Syncing CI** | Automatically updates GitLab CI ref tags in your `.gitlab-ci.yml` when you update the package. Keep your pipelines current without manual effort. |
 | **Shared base** | The ESLint, Prettier, Stylelint, Vitest, TypeScript and markdownlint rules live in [`@stanislas-poisson/js-dev-tools`](https://github.com/Stanislas-Poisson/js-dev-tools), which this package requires. The paths of this package (`@zairakai/js-dev-tools/eslint`, `/prettier`, ...) stay the same. |
 | **Zero Friction** | Automated setup script handles the heavy lifting on install. |
-
----
 
 ## Features
 
@@ -56,20 +50,17 @@ One unified toolkit to set up JavaScript/TypeScript quality tooling. Context-awa
 | **Makefile** | Unified `make quality`, `make test`, `make ci` targets (delegated to core). |
 | **Shell Scripts** | Automated setup and config publishing. |
 
-On install, the `postinstall` script:
-
-- creates `Makefile` if missing (delegating to `node_modules/@zairakai/js-dev-tools/tools/make/core.mk`)
-- creates `.editorconfig`
-- creates `config/dev-tools/eslint.config.js` baseline
-- reports optional packages not yet installed
-
----
+On install, the `postinstall` script sets the project up (Makefile, `.editorconfig`, the ESLint baseline). What it does, what triggers it and how it keeps the files that a project already has are on the page [Install and setup](https://js-dev-tools-3fa149.gitlab.io/project/install/).
 
 ## Documentation
 
-The documentation site has this guide and the reference of the API generated from the source with TypeDoc, for every released version (selector at the top right, `next` is `main`). Build it with `cd docs && npm ci && npm run dev`. It is published with GitLab Pages from `main`.
+The [documentation site][docs] is generated from the files of the package, for every released version (selector at the top right, `next` is `main`):
 
----
+- [Install and setup](https://js-dev-tools-3fa149.gitlab.io/project/install/): how the package installs itself, what triggers it, how it keeps the files that a project already has (`config/dev-tools/`, the thin files at the root, the backups), and the documentation site that it publishes;
+- [Makefile targets](https://js-dev-tools-3fa149.gitlab.io/project/make/), [Git hooks](https://js-dev-tools-3fa149.gitlab.io/project/hooks/) and [GitLab CI](https://js-dev-tools-3fa149.gitlab.io/project/ci/): what each one does;
+- one page for each tool (ESLint, Prettier, Stylelint, Vitest, TypeScript, markdownlint): every setting of the configuration that a project gets, with its value and what it does.
+
+Build it with `cd docs && npm ci && npm run dev`. It is published with GitLab Pages from `main`: see [CONTRIBUTING.md](CONTRIBUTING.md#documentation-site).
 
 ## Install
 
@@ -85,25 +76,17 @@ npm install --save-dev @zairakai/js-dev-tools
 php artisan dev-tools:publish --fullstack
 ```
 
----
-
 ## Usage
 
 ```bash
+make help          # every target, as the site lists them
 make quality       # eslint + prettier + stylelint + knip + markdownlint + shellcheck
 make quality-fix   # auto-fix all fixable issues
 make test          # vitest
-make test-all      # vitest + bats
-make test-coverage # vitest with coverage report
-make typecheck     # tsc --noEmit
-make build         # tsup or tsc
 make ci            # full pipeline simulation
-make doctor        # environment diagnostics
 ```
 
-The same checks are npm scripts, for the projects that prefer them: `npm run quality`, `npm run quality:fix`, and one per tool (`eslint`, `prettier`, `stylelint`, `markdownlint`, `knip`, each with `:fix` when the tool can fix). They run the same scripts as `make`.
-
----
+All the targets are on the page [Makefile targets](https://js-dev-tools-3fa149.gitlab.io/project/make/). The same checks are npm scripts, for the projects that prefer them: `npm run quality`, `npm run quality:fix`, and one per tool (`eslint`, `prettier`, `stylelint`, `markdownlint`, `knip`, each with `:fix` when the tool can fix). They run the same scripts as `make`.
 
 ## Configuration
 
@@ -144,8 +127,6 @@ export default createStylelintConfig({
 
 </details>
 
----
-
 ## Tests and coverage
 
 `make test-coverage` and the job `js:test` of the pipeline run Vitest with coverage. The reports are in `coverage/`: the HTML report, `lcov.info`, `cobertura-coverage.xml` (the coverage of the merge request) and `junit.xml` (the test report of the merge request). The coverage counts **every file of `src/`**, tested or not: a file that no test imports lowers it. The base requires 75 % of the lines, functions, branches and statements, and shows 90 % as the good level.
@@ -167,48 +148,11 @@ export default mergeConfig(baseConfig, defineConfig({ test: { coverage: { thresh
 
 The tests do not use globals: `describe`, `it` and `expect` are imported from `vitest`. `coverage/` is ignored by Git and by the tools.
 
----
+## Publishing the configs
 
-## Publishing configs
+`bash node_modules/@zairakai/js-dev-tools/scripts/setup-project.sh --publish` writes the configurations in `config/dev-tools/` and the documentation site in `docs/`, never overwriting a file that the project changed (unless `--force`, after a copy in `.dev-tools-backup/`). One group or one file can be published (`--publish=style`, `--publish=docs`, `--publish=tsconfig`...), and `make setup-check`, `make setup-update` and `make uninstall` keep the project up to date.
 
-Publish individual config files to `config/dev-tools/` (never overwritten unless `--force`). The setup also creates, at the root, the thin files that the editor extensions look for (`eslint.config.mjs`, `prettier.config.mjs`, `stylelint.config.mjs`, `vitest.config.mjs`, `.markdownlint.json`) and the copies of the ignore files; a file that the project already has is kept.
-
-<details>
-<summary>The publish commands</summary>
-
-```bash
-# All at once
-bash node_modules/@zairakai/js-dev-tools/scripts/setup-project.sh --publish
-
-# By group
-bash node_modules/@zairakai/js-dev-tools/scripts/setup-project.sh --publish=quality
-bash node_modules/@zairakai/js-dev-tools/scripts/setup-project.sh --publish=style
-bash node_modules/@zairakai/js-dev-tools/scripts/setup-project.sh --publish=testing
-bash node_modules/@zairakai/js-dev-tools/scripts/setup-project.sh --publish=hooks
-bash node_modules/@zairakai/js-dev-tools/scripts/setup-project.sh --publish=gitlab-ci
-bash node_modules/@zairakai/js-dev-tools/scripts/setup-project.sh --publish=typescript
-
-# Single files
-bash node_modules/@zairakai/js-dev-tools/scripts/setup-project.sh --publish=eslint
-bash node_modules/@zairakai/js-dev-tools/scripts/setup-project.sh --publish=prettier
-bash node_modules/@zairakai/js-dev-tools/scripts/setup-project.sh --publish=stylelint
-bash node_modules/@zairakai/js-dev-tools/scripts/setup-project.sh --publish=vitest
-bash node_modules/@zairakai/js-dev-tools/scripts/setup-project.sh --publish=tsconfig
-```
-
-</details>
-
-`make setup-check` tells which files of the setup are missing or differ from what the package publishes now (it writes nothing, and exits with 1 when a file is missing or different). A file that differs can be a change of the project or a file late on the package: the check shows the difference, you decide what to keep. It covers the Makefile (it must include the dev-tools), `.editorconfig`, `config/dev-tools/` and the thin files and copies of the root. The CI file, the governance files, the hooks and `tsconfig.json` are not checked: a project makes them its own. In a Laravel app with `laravel-dev-tools`, the Makefile and `.editorconfig` belong to it and are not checked here.
-
-`make setup-update` publishes again the files that `make setup-check` reports (missing or different), and only those. A file of the project that it replaces is copied first in `.dev-tools-backup/`: nothing is merged, you put your own settings back from the copy. `DRY_RUN=true make setup-update` lists the files without writing.
-
-`make uninstall` (or `bash node_modules/@zairakai/js-dev-tools/scripts/uninstall-package.sh`) removes the files of the setup that are still what the package publishes, and the git hooks that the setup linked. A file that the project changed is kept and named; the files of `config/dev-tools/` that were changed go only after confirmation (or `--force`). Everything that is removed is copied first in `.dev-tools-backup/<date>/` (UTC), under its path from the root, and that folder is kept: `cp -R .dev-tools-backup/<date>/. .` puts it all back. `--dry-run` lists the files and removes nothing.
-
-`bash node_modules/@zairakai/js-dev-tools/scripts/check-config-copies.sh` checks that the root agrees with `config/dev-tools/` (the copies of the ignore files and the thin files); `SYNC=true` writes the copies again from `config/dev-tools/`.
-
-In a full-stack project (`laravel-dev-tools` and this package), `make setup-check`, `make setup-update` and `make uninstall` run the Laravel script first, then this one.
-
----
+The files that are published, the rule for each kind of file, the thin files of the root and the full-stack case are on the page [Install and setup](https://js-dev-tools-3fa149.gitlab.io/project/install/).
 
 ## GitLab CI pipeline templates
 
@@ -246,8 +190,6 @@ Both files are entry points: the jobs are in `.gitlab/ci/parts/`, one file per r
 
 </details>
 
----
-
 ## Automatic updates
 
 The pipeline template updates the dependencies of a project by itself, and this package starts the update of the projects that use it. The rules are in the handbook (`policies/dependency-management.md` and `policies/versioning.md`).
@@ -279,8 +221,6 @@ The exceptions of a project live in `.dependency-update.json` at its root (every
 
 </details>
 
----
-
 ## Development
 
 ```bash
@@ -290,17 +230,15 @@ make bats             # shell script tests only
 make doctor           # environment diagnostics
 ```
 
----
+See [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md).
 
-## Getting Help
+## Getting help
 
 [![License][license-badge]][license]
 [![Security Policy][security-badge]][security]
 [![Issues][issues-badge]][issues]
 
-**Made with ❤️ by [Zairakai][ecosystem]**
-
-<!-- Reference Links -->
+Made by [Zairakai][ecosystem].
 
 ## Statistics
 
@@ -318,7 +256,7 @@ make doctor           # environment diagnostics
 [license]: ./LICENSE
 [security-badge]: https://img.shields.io/badge/security-scanned-green.svg
 [security]: ./SECURITY.md
-[issues-badge]: https://img.shields.io/gitlab/issues/open-raw/zairakai%2Fnpm-packages%2Fdev-tools?logo=gitlab&label=Issues
+[issues-badge]: https://img.shields.io/gitlab/issues/open-raw/zairakai%2Fnpm-packages%2Fjs-dev-tools?logo=gitlab&label=Issues
 [issues]: https://gitlab.com/zairakai/npm-packages/js-dev-tools/-/issues
 [node-badge]: https://img.shields.io/badge/node.js-%3E%3D24-green.svg?logo=node.js
 [node]: https://nodejs.org

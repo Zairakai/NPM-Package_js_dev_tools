@@ -9,6 +9,7 @@
 #   bash setup-project.sh --publish=style            # Publish style group (prettier, stylelint, ignore files)
 #   bash setup-project.sh --publish=testing          # Publish vitest config
 #   bash setup-project.sh --publish=gitlab-ci          # Publish GitLab CI (auto-detects project type)
+#   bash setup-project.sh --publish=docs             # Publish the documentation site (auto-detects project type)
 #   bash setup-project.sh --publish=eslint            # Publish specific config
 #   bash setup-project.sh --with-makefile             # Also generate/inject Makefile
 #   bash setup-project.sh --force                     # Force overwrite existing files
@@ -51,7 +52,8 @@ declare -A PUBLISH_GROUPS=(
   ["typescript"]="tsconfig"
   ["hooks"]="hooks"
   ["governance"]="governance"
-  ["all"]="eslint knip prettier stylelint prettierignore stylelintignore markdownlint markdownlintignore vitest tsconfig hooks"
+  ["docs"]="docs"
+  ["all"]="eslint knip prettier stylelint prettierignore stylelintignore markdownlint markdownlintignore vitest tsconfig hooks docs"
 )
 
 # Argument Parsing
@@ -92,7 +94,8 @@ for arg in "$@"; do
       echo "  style      prettier, stylelint, markdownlint, .prettierignore, .stylelintignore, .markdownlintignore"
       echo "  testing    vitest"
       echo "  typescript tsconfig"
-      echo "  all        all configs (except gitlab-ci)"
+      echo "  docs       the documentation site (docs/), full-stack aware"
+      echo "  all        all configs and the documentation site (except gitlab-ci and governance)"
       echo ""
       echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
       echo "  Specific configs (--publish=<key>)"
@@ -108,6 +111,7 @@ for arg in "$@"; do
       echo "  tsconfig            → tsconfig.json (extends bundled base)"
       echo "  gitlab-ci           → auto-detect: .gitlab-ci.yml or .gitlab/pipeline-js-app.yml"
       echo "  governance          → SECURITY.md, CONTRIBUTING.md, CODE_OF_CONDUCT.md"
+      echo "  docs                → docs/ (the site: npm package, or full-stack with laravel-dev-tools)"
       echo ""
       exit 0
       ;;
@@ -522,6 +526,73 @@ publish_hooks() {
   bash "$installer" --install
 }
 
+# Documentation site - docs/
+# ================
+# The generic part of the site (Starlight configuration, components, generator, publication script) is in stubs/docs/ and is
+# published in docs/ of the project. A file that the project changed is kept, like any published configuration.
+# What only the project can write (its own pages, its guides, its data) is never published: it goes in docs/scripts/pages.mjs,
+# docs/data/guides/ and docs/data/.
+#
+# A full-stack project (a Laravel application with laravel-dev-tools) has one site made of the pages of the PHP tools and of
+# the JS tools: like the CI file, laravel-dev-tools publishes it, so that its stub stays the single source. Without it, the
+# JS part is published.
+
+publish_docs_file() {
+  local source="$1"
+  local target="$2"
+  local name="$3"
+  local pkg_name pkg_slug processed
+
+  pkg_name="$(node -e "try{const p=require('${PROJECT_ROOT}/package.json');console.log(p.name||'')}catch(e){}" 2>/dev/null || echo "")"
+  pkg_slug="${pkg_name##*/}"
+
+  # The placeholders are filled in a temporary file, so that the hash compares what would be written
+  processed="$(mktemp)"
+  sed -e "s|PACKAGE_SLUG|${pkg_slug:-package}|g" -e "s|PACKAGE_NAME|${pkg_name:-this package}|g" "$source" > "$processed"
+  publish_file "$processed" "$target" "$name"
+  rm -f "$processed"
+}
+
+publish_docs_js() {
+  local source_dir="${DEV_TOOLS_ROOT}/stubs/docs"
+  local file rel
+
+  if [[ ! -d "$source_dir" ]]; then
+    log_warning "Stubs not found: stubs/docs"
+    return 0
+  fi
+
+  while IFS= read -r file; do
+    # The stubs end with .stub, like the other ones, so that the tools of the package leave them alone
+    rel="${file#"${source_dir}"/}"
+    rel="${rel%.stub}"
+    publish_docs_file "$file" "${PROJECT_ROOT}/docs/${rel}" "docs/${rel}"
+  done < <(find "$source_dir" -type f | sort)
+
+  # The publication script is run by the CI job: it must be executable
+  [[ -f "${PROJECT_ROOT}/docs/scripts/publish.sh" ]] && chmod +x "${PROJECT_ROOT}/docs/scripts/publish.sh"
+  return 0
+}
+
+publish_docs() {
+  if [[ "$PROJECT_TYPE" == "laravel-app" ]]; then
+    local laravel_setup="${PROJECT_ROOT}/vendor/zairakai/laravel-dev-tools/scripts/setup-package.sh"
+    # A version of laravel-dev-tools that does not publish the site yet: the JS part is published
+    if [[ -f "$laravel_setup" ]] && bash "$laravel_setup" --help 2> /dev/null | grep -qF -- "docs"; then
+      log_info "laravel-dev-tools detected → delegating docs publish (fullstack: PHP and JS pages in one site)"
+      local extra_args=()
+      [[ "$FORCE_OVERWRITE" == "true" ]] && extra_args+=("--force")
+      [[ "$SILENT_MODE" == "true" ]] && extra_args+=("--silent")
+      bash "$laravel_setup" --publish=docs "${extra_args[@]}"
+      return 0
+    fi
+    log_info "Project type: laravel-app → publishing the JS part of the documentation site"
+  else
+    log_info "Project type: npm-package → publishing the documentation site"
+  fi
+  publish_docs_js
+}
+
 # Publish Logic
 # ================
 
@@ -659,6 +730,12 @@ do_publish() {
     # Dispatch special handler - git hooks
     if [[ "$key" == "hooks" ]]; then
       publish_hooks
+      continue
+    fi
+
+    # Dispatch special handler - documentation site
+    if [[ "$key" == "docs" ]]; then
+      publish_docs
       continue
     fi
 

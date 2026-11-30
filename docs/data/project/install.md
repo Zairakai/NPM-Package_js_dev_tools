@@ -84,6 +84,7 @@ The commands of the project (`make`, the npm scripts) read the configuration in 
 What only the project can write stays out of what is published:
 
 - `docs/scripts/pages.mjs`: the pages that only this package can write (optional). Its default export receives the root of the package, the data and the site, and returns `{ pages }`.
+- `docs/astro.extend.mjs`: Starlight plugins and groups of the menu (optional). A library adds its API reference here.
 - `docs/data/guides/*.md`: the guides, with their own front matter.
 - `docs/data/site.json`: what the site says that `package.json` does not.
 

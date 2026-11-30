@@ -17,12 +17,13 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
-root=$(git rev-parse --show-toplevel)
 
-# In CI the checkout belongs to another user than the one of the job: git refuses it otherwise.
+# In CI the checkout belongs to another user than the one of the job: git refuses it otherwise. This comes before any git
+# command, or the first one fails.
 if [ -n "${CI:-}" ]; then
   git config --global --add safe.directory "$PWD"
 fi
+root=$(git rev-parse --show-toplevel)
 out="$root/public"
 work=$(mktemp -d)
 trap 'rm -rf "$work"; git worktree prune' EXIT

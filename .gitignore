@@ -44,11 +44,20 @@ GEMINI.md
 # Dependencies
 # ----------------
 /node_modules
+/docs/node_modules
 .npm/
 
 # Build output
 # ----------------
 /build
+/public
+# The documentation site: its pages and assets are generated from the package
+/docs/dist/
+/docs/.astro/
+/docs/public/
+/docs/src/assets/
+/docs/src/content/docs/
+/docs/src/site.json
 
 # Tests and coverage
 # ----------------

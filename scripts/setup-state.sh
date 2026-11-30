@@ -13,7 +13,7 @@ SETUP_BACKUP_FOLDER=".dev-tools-backup"
 
 # The groups of the default publication. The hooks are a git setting, the CI file and the governance files are made the
 # project's own when it publishes them, and tsconfig.json is the project's own (it extends the base and adds its paths).
-SETUP_GROUPS=(quality style testing)
+SETUP_GROUPS=(quality style testing docs)
 
 # The files of the root that the publication reads to choose its files: a bridge is not created when the project has its
 # own configuration of the tool.

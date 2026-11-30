@@ -1,0 +1,20 @@
+{
+  "eslint": {
+    "about": "Flat config with TypeScript, Vue 3 and import rules. The rules come from `@stanislas-poisson/js-dev-tools`, which this package requires; this package adds the ignores of a Laravel project (`storage/` and `bootstrap/cache/`)."
+  },
+  "prettier": {
+    "about": "The defaults of Prettier (80 columns), with the PHP and Blade plugins and the sorting of the imports. The rules come from `@stanislas-poisson/js-dev-tools`."
+  },
+  "stylelint": {
+    "about": "SCSS linting with the property order of the style guides, and `createStylelintConfig` to change it. The rules come from `@stanislas-poisson/js-dev-tools`."
+  },
+  "vitest": {
+    "about": "Unit testing with v8 coverage of every file of `src/`: 75 % required, 90 % as the good level. The defaults come from `@stanislas-poisson/js-dev-tools`."
+  },
+  "tsconfig": {
+    "about": "A shared `tsconfig.base.json` for TypeScript 6 and the web: strict mode, unchecked indexed access, isolated modules. It extends the one of `@stanislas-poisson/js-dev-tools`."
+  },
+  "markdownlint": {
+    "about": "Consistent Markdown across all documentation. The rules come from `@stanislas-poisson/js-dev-tools`."
+  }
+}

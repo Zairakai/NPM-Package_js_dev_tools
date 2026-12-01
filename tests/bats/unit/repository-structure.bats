@@ -120,6 +120,11 @@ teardown() {
   assert_file_contains "${PROJECT_ROOT}/docs/src/route-middleware.ts" "noindex"
 }
 
+@test "the documentation site does not let Markdown replace the hyphens and the quotes of the pages" {
+  assert_file_contains "${PROJECT_ROOT}/stubs/docs/astro.config.mjs.stub" "smartypants: false"
+  assert_file_contains "${PROJECT_ROOT}/docs/astro.config.mjs" "smartypants: false"
+}
+
 @test "the documentation site of the package is the one that the setup publishes (stubs/docs)" {
   for file in astro.config.mjs scripts/site.mjs scripts/generate.mjs scripts/publish.sh data/site.json \
     src/content.config.ts src/route-middleware.ts src/styles/custom.css \

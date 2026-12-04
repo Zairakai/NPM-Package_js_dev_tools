@@ -40,6 +40,11 @@ detect_project_type() {
     echo "laravel-app"
     return 0
   fi
+  # A browser extension lists the browsers it supports, with one manifest per browser
+  if [[ -f "${PROJECT_ROOT}/browsers.json" ]] && [[ -f "${PROJECT_ROOT}/manifests/base.json" ]]; then
+    echo "extension"
+    return 0
+  fi
   echo "npm-package"
 }
 

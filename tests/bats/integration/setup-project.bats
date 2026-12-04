@@ -416,3 +416,46 @@ setup_fake_laravel_project() {
   run grep -q "exit_with_error_count" "${SCRIPT_DIR}/ci-quality.sh"
   [ "$status" -eq 0 ]
 }
+
+# extension type (fake project with browsers.json and manifests/base.json)
+# ================
+
+setup_fake_extension_project() {
+  echo '[{"id":"chromium","label":"Chromium","manifest":"manifests/chromium.json"}]' > "${FAKE_PROJECT}/browsers.json"
+  mkdir -p "${FAKE_PROJECT}/manifests"
+  echo '{}' > "${FAKE_PROJECT}/manifests/base.json"
+}
+
+@test "setup-project.sh --publish=gitlab-ci publishes nothing for an extension" {
+  setup_fake_extension_project
+  cd "$FAKE_PROJECT"
+
+  run bash "node_modules/@zairakai/js-dev-tools/scripts/setup-project.sh" --publish=gitlab-ci
+
+  [ "$status" -eq 0 ]
+  [[ "$output" =~ "extension" ]]
+  [ ! -f "${FAKE_PROJECT}/.gitlab-ci.yml" ]
+}
+
+@test "setup-project.sh --publish=governance publishes only the code of conduct for an extension" {
+  setup_fake_extension_project
+  cd "$FAKE_PROJECT"
+
+  run bash "node_modules/@zairakai/js-dev-tools/scripts/setup-project.sh" --publish=governance
+
+  [ "$status" -eq 0 ]
+  assert_file_exists "${FAKE_PROJECT}/CODE_OF_CONDUCT.md"
+  [ ! -f "${FAKE_PROJECT}/CONTRIBUTING.md" ]
+  [ ! -f "${FAKE_PROJECT}/SECURITY.md" ]
+}
+
+@test "setup-project.sh --publish=governance publishes the three files for a package" {
+  cd "$FAKE_PROJECT"
+
+  run bash "node_modules/@zairakai/js-dev-tools/scripts/setup-project.sh" --publish=governance
+
+  [ "$status" -eq 0 ]
+  assert_file_exists "${FAKE_PROJECT}/CODE_OF_CONDUCT.md"
+  assert_file_exists "${FAKE_PROJECT}/CONTRIBUTING.md"
+  assert_file_exists "${FAKE_PROJECT}/SECURITY.md"
+}

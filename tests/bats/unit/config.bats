@@ -264,3 +264,25 @@ teardown() {
 
   [ "$hash1" != "$hash2" ]
 }
+
+# Project type
+# ================
+
+@test "detect_project_type returns npm-package by default" {
+  PROJECT_ROOT="$TEST_TEMP_DIR"
+  [ "$(detect_project_type)" = "npm-package" ]
+}
+
+@test "detect_project_type returns extension when browsers.json and manifests/base.json exist" {
+  PROJECT_ROOT="$TEST_TEMP_DIR"
+  mkdir -p "${PROJECT_ROOT}/manifests"
+  echo '[]' > "${PROJECT_ROOT}/browsers.json"
+  echo '{}' > "${PROJECT_ROOT}/manifests/base.json"
+  [ "$(detect_project_type)" = "extension" ]
+}
+
+@test "detect_project_type does not return extension with browsers.json alone" {
+  PROJECT_ROOT="$TEST_TEMP_DIR"
+  echo '[]' > "${PROJECT_ROOT}/browsers.json"
+  [ "$(detect_project_type)" = "npm-package" ]
+}

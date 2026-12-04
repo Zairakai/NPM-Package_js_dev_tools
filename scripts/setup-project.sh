@@ -338,8 +338,10 @@ publish_governance_files() {
 
   local pkg_short="${pkg_name##*/}"   # strip scope: @zairakai/js-dev-tools → dev-tools
   local issues_url="https://gitlab.com/zairakai/npm-packages/${pkg_short}/-/issues"
-
   local -a docs=("SECURITY.md" "CONTRIBUTING.md" "CODE_OF_CONDUCT.md")
+
+  # An extension has its own guide and policy, which come with its template: only the code of conduct is common
+  [[ "$PROJECT_TYPE" == "extension" ]] && docs=("CODE_OF_CONDUCT.md")
 
   for filename in "${docs[@]}"; do
     publish_governance_file \
@@ -575,6 +577,10 @@ publish_docs_js() {
 }
 
 publish_docs() {
+  if [[ "$PROJECT_TYPE" == "extension" ]]; then
+    log_info "Project type: extension → no documentation site (the README and the HOWTO are the documentation)"
+    return 0
+  fi
   if [[ "$PROJECT_TYPE" == "laravel-app" ]]; then
     local laravel_setup="${PROJECT_ROOT}/vendor/zairakai/laravel-dev-tools/scripts/setup-package.sh"
     # A version of laravel-dev-tools that does not publish the site yet: the JS part is published
@@ -627,6 +633,11 @@ resolve_publish_keys() {
 # When laravel-dev-tools is present, delegates to it so the fullstack stub
 # (single source of truth in laravel-dev-tools) is used automatically.
 publish_gitlab_ci() {
+  if [[ "$PROJECT_TYPE" == "extension" ]]; then
+    # The pipeline of an extension builds, checks, tests and zips: it comes with the template, for the host it lives on
+    log_info "Project type: extension → no .gitlab-ci.yml published (the CI comes with the extension template)"
+    return 0
+  fi
   if [[ "$PROJECT_TYPE" == "laravel-app" ]]; then
     local laravel_setup="${PROJECT_ROOT}/vendor/zairakai/laravel-dev-tools/scripts/setup-package.sh"
     if [[ -f "$laravel_setup" ]]; then

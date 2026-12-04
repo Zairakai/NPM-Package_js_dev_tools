@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://gitlab.com/zairakai/npm-packages/js-dev-tools/-/raw/main/assets/banner.png" alt="JS Dev Tools: the development toolkit of the Zairakai JavaScript and TypeScript projects" width="720">
+  <img src="https://gitlab.com/zairakai/npm-packages/js-dev-tools/-/raw/main/assets/banner.png" width="720" alt="JS Dev Tools: the development toolkit of the Zairakai JavaScript and TypeScript projects" style="display: block; width: 100%; max-width: 720px; margin: 0 auto;">
 </p>
 
 # JS Dev Tools
@@ -75,6 +75,16 @@ composer require --dev zairakai/laravel-dev-tools
 npm install --save-dev @zairakai/js-dev-tools
 php artisan dev-tools:publish --fullstack
 ```
+
+## Project types
+
+The type is detected from the files of the project, and it decides what is published and which targets exist.
+
+| Type | Detected by | Difference |
+| :--- | :--- | :--- |
+| `npm-package` | default | pipeline, documentation site and the three governance files |
+| `laravel-app` | `artisan` and `resources/js` | delegates to `laravel-dev-tools` for the full-stack pipeline |
+| `extension` | `browsers.json` and `manifests/base.json` | adds `make dev`, `package`, `e2e`, `browsers`, `browser-add` and `browser-remove`; publishes no pipeline, no documentation site, and only the code of conduct (the guide and the policy come with the extension template) |
 
 ## Usage
 
@@ -242,7 +252,17 @@ Made by [Zairakai][ecosystem].
 
 ## Statistics
 
-![Statistics of js-dev-tools][stats-card]
+<details>
+<summary>Show the statistics</summary>
+
+<p style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 8px; max-width: 888px; margin: 0 auto;">
+  <img src="https://gitlab.com/zairakai/gitlab-profile/-/raw/main/assets/projects/js-dev-tools.svg" width="440" style="width: 100%; max-width: 440px; justify-self: center;" alt="Statistics of js-dev-tools" />
+  <img src="https://gitlab.com/zairakai/gitlab-profile/-/raw/main/assets/charts/projects/js-dev-tools/activity.svg" width="440" style="width: 100%; max-width: 440px; justify-self: center;" alt="Activity of js-dev-tools" />
+  <img src="https://gitlab.com/zairakai/gitlab-profile/-/raw/main/assets/charts/projects/js-dev-tools/punch-card.svg" width="440" style="width: 100%; max-width: 440px; justify-self: center;" alt="Punch card of js-dev-tools" />
+  <img src="https://gitlab.com/zairakai/gitlab-profile/-/raw/main/assets/charts/projects/js-dev-tools/releases.svg" width="440" style="width: 100%; max-width: 440px; justify-self: center;" alt="Releases of js-dev-tools" />
+</p>
+
+</details>
 
 [pipeline-main-badge]: https://gitlab.com/zairakai/npm-packages/js-dev-tools/badges/main/pipeline.svg?ignore_skipped=true&key_text=Main
 [pipeline-main-link]: https://gitlab.com/zairakai/npm-packages/js-dev-tools/-/commits/main
@@ -276,4 +296,3 @@ Made by [Zairakai][ecosystem].
 [vitest]: https://vitest.dev
 [knip-badge]: https://img.shields.io/badge/dead%20code-knip-EC4899.svg
 [knip]: https://knip.dev
-[stats-card]: https://gitlab.com/zairakai/gitlab-profile/-/raw/main/assets/projects/js-dev-tools.svg

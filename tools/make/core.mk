@@ -52,8 +52,19 @@ include $(NPM_DIRECTORY_TOOLS_MAKE_DIR)test.mk
 # 10. BATS shell script testing
 include $(NPM_DIRECTORY_TOOLS_MAKE_DIR)bats.mk
 
-# 11. Utilities (npm, maintenance)
+# 11. Browser extension (only in a project that lists its browsers in browsers.json)
+ifneq ($(wildcard browsers.json),)
+include $(NPM_DIRECTORY_TOOLS_MAKE_DIR)extension.mk
+endif
+
+# 12. Utilities (npm, maintenance)
 include $(NPM_DIRECTORY_TOOLS_MAKE_DIR)utils.mk
 
-# 12. Shared utilities (git, hooks, doctor)
+# 13. Shared utilities (git, hooks, doctor)
 include $(NPM_DIRECTORY_TOOLS_MAKE_DIR)utils-shared.mk
+
+# Local targets of the project: every .make/*.mk of the project is loaded, once (js-dev-tools and laravel-dev-tools share the guard)
+ifndef ZAIRAKAI_PROJECT_MAKE_LOADED
+ZAIRAKAI_PROJECT_MAKE_LOADED := true
+include $(wildcard .make/*.mk)
+endif

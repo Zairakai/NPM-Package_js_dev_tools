@@ -50,14 +50,15 @@ export PROJECT_TYPE
 # ================
 # Tool scripts that need a real Node runtime (eslint, prettier, stylelint, knip,
 # tsc/vue-tsc, vitest, npm outdated) call maybe_dockerize right after sourcing
-# this file. When a docker-compose stack is already running for this project,
-# the script transparently re-execs itself inside the "node" service instead of
-# depending on whatever Node happens to be on the host.
+# this file. The script transparently re-execs itself inside Docker instead of
+# depending on whatever Node happens to be on the host: in the "node" service
+# when a docker-compose stack is already running for this project, otherwise in
+# a one-off container of the Node image (DEV_TOOLS_NODE_IMAGE).
 #
 # Utility scripts (doctor.sh, install-hooks.sh, git-*.sh, setup-project.sh) never
 # call this - they inspect or act on the host on purpose and must keep doing so.
 #
-# Opt out with DEV_TOOLS_NO_DOCKER=true. Override target service/mount with
+# Opt out with DEV_TOOLS_NO_DOCKER=true. Override image, target service/mount with
 # DEV_TOOLS_NODE_SERVICE / DEV_TOOLS_NODE_SERVICE_MOUNT if a project's compose
 # file diverges from the "node" / "/app" convention.
 DEV_TOOLS_DOCKER_ENV_VARS=(CI COVERAGE)
@@ -67,7 +68,8 @@ maybe_dockerize() {
   shift
 
   # Already running inside a container - nothing to dispatch.
-  [[ -f /.dockerenv ]] && return 0
+  # (DEV_TOOLS_DOCKERENV only lets a test point to another file: its pipeline runs inside a container.)
+  [[ -f "${DEV_TOOLS_DOCKERENV:-/.dockerenv}" ]] && return 0
 
   # Explicit opt-out.
   [[ "${DEV_TOOLS_NO_DOCKER:-false}" == "true" ]] && return 0
@@ -75,15 +77,8 @@ maybe_dockerize() {
   # CI runners execute inside a single job image, not this dev compose stack.
   [[ "${CI:-false}" == "true" || "${GITLAB_CI:-false}" == "true" ]] && return 0
 
-  command -v docker >/dev/null 2>&1 || return 0
-  [[ -f "${PROJECT_ROOT}/docker-compose.yml" ]] || return 0
-
-  local service="${DEV_TOOLS_NODE_SERVICE:-node}"
-  local mount="${DEV_TOOLS_NODE_SERVICE_MOUNT:-/app}"
-
-  # Only dispatch when the target service is already running - never start
-  # it as a side effect of running a quality check.
-  if ! (cd "$PROJECT_ROOT" && docker compose ps --status running --services 2>/dev/null | grep -qx "$service"); then
+  if ! command -v docker >/dev/null 2>&1; then
+    log_warning "docker not found: running on the host (node_modules may not match this system)"
     return 0
   fi
 
@@ -94,9 +89,29 @@ maybe_dockerize() {
     [[ -n "${!var:-}" ]] && env_flags+=(-e "$var")
   done
 
-  log_step "Dispatching to '${service}' container..."
   cd "$PROJECT_ROOT"
-  exec docker compose exec -T "${env_flags[@]}" "$service" bash "${mount}/${rel_script}" "$@"
+
+  # A running compose stack comes first: reuse its "node" service. Never start
+  # it as a side effect of running a quality check.
+  if [[ -f "${PROJECT_ROOT}/docker-compose.yml" ]]; then
+    local service="${DEV_TOOLS_NODE_SERVICE:-node}"
+    local mount="${DEV_TOOLS_NODE_SERVICE_MOUNT:-/app}"
+    if docker compose ps --status running --services 2>/dev/null | grep -qx "$service"; then
+      log_step "Dispatching to '${service}' container..."
+      exec docker compose exec -T "${env_flags[@]}" "$service" bash "${mount}/${rel_script}" "$@"
+    fi
+  fi
+
+  # No stack running (or none at all): one-off container from the Node image,
+  # so node_modules (native bindings) always match the runtime that installed them.
+  local image="${DEV_TOOLS_NODE_IMAGE:-zairakai/node:latest-dev}"
+  log_step "Dispatching to a one-off '${image}' container..."
+  # The image opens the Node inspector (--inspect=0.0.0.0:9229) for debugging: a check does not need it, and every worker
+  # of a tool fails to open it again ("address already in use"). The memory limit of the image is kept.
+  local node_options="${DEV_TOOLS_NODE_OPTIONS:---max-old-space-size=1024}"
+  exec docker run --rm -u "$(id -u):$(id -g)" \
+    -v "${PROJECT_ROOT}:/app" -w /app -e HOME=/tmp -e "NODE_OPTIONS=${node_options}" \
+    "${env_flags[@]}" "$image" bash "/app/${rel_script}" "$@"
 }
 export -f maybe_dockerize
 

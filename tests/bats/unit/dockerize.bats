@@ -12,7 +12,7 @@ setup() {
   make_script_project
 
   # Nothing of the environment of the pipeline (CI, container) must change what is tested.
-  unset CI GITLAB_CI COVERAGE DEV_TOOLS_NO_DOCKER DEV_TOOLS_NODE_IMAGE DEV_TOOLS_NODE_OPTIONS
+  unset CI GITLAB_CI COVERAGE DEV_TOOLS_NO_DOCKER DEV_TOOLS_NODE_IMAGE
   export DEV_TOOLS_DOCKERENV="${TEST_TEMP_DIR}/no-dockerenv"
 
   export DOCKER_LOG="${TEST_TEMP_DIR}/docker.args"
@@ -42,19 +42,17 @@ dockerize() {
   [[ "$line" == *" zairakai/node:latest-dev bash /app/scripts/knip.sh --flag value" ]]
 }
 
-@test "the container does not open the Node inspector, and keeps the memory limit" {
+@test "the options of Node are the ones of the image" {
   dockerize
   line="$(cat "$DOCKER_LOG")"
-  [[ "$line" == *"-e NODE_OPTIONS=--max-old-space-size=1024"* ]]
-  [[ "$line" != *"--inspect"* ]]
+  [[ "$line" != *"NODE_OPTIONS"* ]]
 }
 
-@test "the image and the options of Node can be changed" {
-  export DEV_TOOLS_NODE_IMAGE="example/node:1" DEV_TOOLS_NODE_OPTIONS="--max-old-space-size=2048"
+@test "the image can be changed" {
+  export DEV_TOOLS_NODE_IMAGE="example/node:1"
   dockerize
   line="$(cat "$DOCKER_LOG")"
   [[ "$line" == *" example/node:1 bash /app/scripts/knip.sh"* ]]
-  [[ "$line" == *"-e NODE_OPTIONS=--max-old-space-size=2048"* ]]
 }
 
 @test "COVERAGE goes into the container, and nothing else of the environment" {

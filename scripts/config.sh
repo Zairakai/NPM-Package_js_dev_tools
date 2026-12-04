@@ -106,11 +106,8 @@ maybe_dockerize() {
   # so node_modules (native bindings) always match the runtime that installed them.
   local image="${DEV_TOOLS_NODE_IMAGE:-zairakai/node:latest-dev}"
   log_step "Dispatching to a one-off '${image}' container..."
-  # The image opens the Node inspector (--inspect=0.0.0.0:9229) for debugging: a check does not need it, and every worker
-  # of a tool fails to open it again ("address already in use"). The memory limit of the image is kept.
-  local node_options="${DEV_TOOLS_NODE_OPTIONS:---max-old-space-size=1024}"
   exec docker run --rm -u "$(id -u):$(id -g)" \
-    -v "${PROJECT_ROOT}:/app" -w /app -e HOME=/tmp -e "NODE_OPTIONS=${node_options}" \
+    -v "${PROJECT_ROOT}:/app" -w /app -e HOME=/tmp \
     "${env_flags[@]}" "$image" bash "/app/${rel_script}" "$@"
 }
 export -f maybe_dockerize

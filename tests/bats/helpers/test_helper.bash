@@ -48,6 +48,8 @@ teardown_test_env() {
 # Create a minimal fake consumer project for integration tests
 setup_fake_project() {
   local project_dir="${TEST_TEMP_DIR}/fake-project"
+  # The scripts run here with fake tools, on the host: they must not be dispatched to a Docker container.
+  export DEV_TOOLS_NO_DOCKER=true
   mkdir -p "${project_dir}/node_modules/.bin"
   mkdir -p "${project_dir}/node_modules/@zairakai/js-dev-tools"
 
@@ -195,6 +197,8 @@ fake_command() {
 # project without it) and a package.json
 make_script_project() {
   export PROJECT="${TEST_TEMP_DIR}/project"
+  # The scripts run here with fake tools, on the host: they must not be dispatched to a Docker container.
+  export DEV_TOOLS_NO_DOCKER=true
 
   mkdir -p "${PROJECT}/node_modules"
   cp -R "${PROJECT_ROOT}/scripts" "${PROJECT}/scripts"

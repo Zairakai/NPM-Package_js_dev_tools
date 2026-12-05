@@ -66,6 +66,10 @@ teardown() {
   assert_file_exists "${PROJECT_ROOT}/scripts/build.sh"
 }
 
+@test "scripts/extension.sh exists" {
+  assert_file_exists "${PROJECT_ROOT}/scripts/extension.sh"
+}
+
 @test "scripts/knip.sh exists" {
   assert_file_exists "${PROJECT_ROOT}/scripts/knip.sh"
 }
@@ -309,3 +313,10 @@ teardown() {
   done
 }
 
+
+@test "stylelint.sh and stylelint-fix.sh have the same default targets" {
+  check="$(grep 'STYLELINT_TARGET="\${STYLELINT_TARGET:-' "${PROJECT_ROOT}/scripts/stylelint.sh")"
+  fix="$(grep 'STYLELINT_TARGET="\${STYLELINT_TARGET:-' "${PROJECT_ROOT}/scripts/stylelint-fix.sh")"
+  [ -n "$check" ]
+  [ "$check" = "$fix" ]
+}

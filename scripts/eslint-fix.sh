@@ -14,11 +14,7 @@ if [[ -n "$ESLINT_CONFIG" ]]; then
   log_step "Using configuration: ${ESLINT_CONFIG#"$PROJECT_ROOT"/}"
 fi
 
-if [[ "$PROJECT_TYPE" == "laravel-app" ]]; then
-  LINT_TARGET="${LINT_TARGET:-resources/js/}"
-else
-  LINT_TARGET="${LINT_TARGET:-src/}"
-fi
+LINT_TARGET="$(resolve_lint_target)"
 
 log_step "Fixing: $LINT_TARGET"
 

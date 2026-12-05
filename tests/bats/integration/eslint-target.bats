@@ -79,3 +79,76 @@ teardown() {
   [[ ! "$output" =~ "No JS/TS files found" ]]
   [ -f "$ESLINT_CALL_LOG" ]
 }
+
+@test "eslint.sh checks the whole project of an extension, not only src/" {
+  mkdir -p "${FAKE_PROJECT}/src" "${FAKE_PROJECT}/manifests" "${FAKE_PROJECT}/tools"
+  echo '[]' > "${FAKE_PROJECT}/browsers.json"
+  echo '{}' > "${FAKE_PROJECT}/manifests/base.json"
+  echo 'export {}' > "${FAKE_PROJECT}/src/main.ts"
+  echo 'export {}' > "${FAKE_PROJECT}/tools/build.mjs"
+
+  run bash "${FAKE_PROJECT}/node_modules/@zairakai/js-dev-tools/scripts/eslint.sh"
+
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Checking: ."* ]]
+  run cat "$ESLINT_CALL_LOG"
+  [[ "$output" == *" ." ]]
+}
+
+@test "eslint-fix.sh fixes the whole project of an extension, not only src/" {
+  mkdir -p "${FAKE_PROJECT}/src" "${FAKE_PROJECT}/manifests"
+  echo '[]' > "${FAKE_PROJECT}/browsers.json"
+  echo '{}' > "${FAKE_PROJECT}/manifests/base.json"
+  echo 'export {}' > "${FAKE_PROJECT}/src/main.ts"
+
+  run bash "${FAKE_PROJECT}/node_modules/@zairakai/js-dev-tools/scripts/eslint-fix.sh"
+
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Fixing: ."* ]]
+}
+
+@test "LINT_TARGET still chooses the folder of an extension" {
+  mkdir -p "${FAKE_PROJECT}/src" "${FAKE_PROJECT}/manifests"
+  echo '[]' > "${FAKE_PROJECT}/browsers.json"
+  echo '{}' > "${FAKE_PROJECT}/manifests/base.json"
+  echo 'export {}' > "${FAKE_PROJECT}/src/main.ts"
+
+  LINT_TARGET=src/ run bash "${FAKE_PROJECT}/node_modules/@zairakai/js-dev-tools/scripts/eslint.sh"
+
+  [ "$status" -eq 0 ]
+  [[ "$output" =~ "Checking: src/" ]]
+}
+
+# The folder that a script names: "Checking: x" for the check, "Fixing: x" for the fix.
+target_of() {
+  run bash "${FAKE_PROJECT}/node_modules/@zairakai/js-dev-tools/scripts/$1"
+  [ "$status" -eq 0 ]
+  printf '%s' "$output" | sed -n 's/.*\(Checking\|Fixing\): \([^ ]*\).*/\2/p' | head -1
+}
+
+@test "eslint-fix.sh falls back to the whole project when there is no src/, like eslint.sh" {
+  echo 'export default {}' > "${FAKE_PROJECT}/index.js"
+
+  [ "$(target_of eslint.sh)" = "." ]
+  [ "$(target_of eslint-fix.sh)" = "." ]
+}
+
+@test "the check and the fix name the same folder, whatever the type of the project" {
+  mkdir -p "${FAKE_PROJECT}/src"
+  echo 'export {}' > "${FAKE_PROJECT}/src/main.ts"
+  [ "$(target_of eslint.sh)" = "src/" ]
+  [ "$(target_of eslint-fix.sh)" = "src/" ]
+
+  mkdir -p "${FAKE_PROJECT}/manifests"
+  echo '[]' > "${FAKE_PROJECT}/browsers.json"
+  echo '{}' > "${FAKE_PROJECT}/manifests/base.json"
+  [ "$(target_of eslint.sh)" = "." ]
+  [ "$(target_of eslint-fix.sh)" = "." ]
+
+  rm -rf "${FAKE_PROJECT}/manifests" "${FAKE_PROJECT}/browsers.json" "${FAKE_PROJECT}/src"
+  mkdir -p "${FAKE_PROJECT}/resources/js"
+  touch "${FAKE_PROJECT}/artisan"
+  echo '<template />' > "${FAKE_PROJECT}/resources/js/Foo.vue"
+  [ "$(target_of eslint.sh)" = "resources/js/" ]
+  [ "$(target_of eslint-fix.sh)" = "resources/js/" ]
+}

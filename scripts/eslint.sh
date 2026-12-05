@@ -17,18 +17,7 @@ else
 fi
 
 # Lint target depends on project type (overridable via env)
-if [[ "$PROJECT_TYPE" == "laravel-app" ]]; then
-  LINT_TARGET="${LINT_TARGET:-resources/js/}"
-else
-  # Default to src/, but fallback to . if src/ doesn't exist
-  if [[ -z "${LINT_TARGET:-}" ]]; then
-    if [[ -d "${PROJECT_ROOT}/src" ]]; then
-      LINT_TARGET="src/"
-    else
-      LINT_TARGET="."
-    fi
-  fi
-fi
+LINT_TARGET="$(resolve_lint_target)"
 
 log_step "Checking: $LINT_TARGET"
 

@@ -51,6 +51,32 @@ detect_project_type() {
 PROJECT_TYPE="$(detect_project_type)"
 export PROJECT_TYPE
 
+# The folder that ESLint checks and fixes: one rule for both scripts, so that a fix touches what a check reports.
+# LINT_TARGET overrides it. An extension has code outside src/ (the tools, the tests, the config of the build).
+resolve_lint_target() {
+  if [[ -n "${LINT_TARGET:-}" ]]; then
+    echo "$LINT_TARGET"
+    return 0
+  fi
+
+  case "$PROJECT_TYPE" in
+    laravel-app)
+      echo "resources/js/"
+      ;;
+    extension)
+      echo "."
+      ;;
+    *)
+      # src/, or the whole project when there is no src/
+      if [[ -d "${PROJECT_ROOT}/src" ]]; then
+        echo "src/"
+      else
+        echo "."
+      fi
+      ;;
+  esac
+}
+
 # DOCKER AUTO-DISPATCH
 # ================
 # Tool scripts that need a real Node runtime (eslint, prettier, stylelint, knip,

@@ -20,6 +20,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091
 source "${SCRIPT_DIR}/config.sh"
+maybe_dockerize "$0" "$@"
 
 TSUP_BIN="${BIN_DIR}/tsup"
 TSC_BIN="${BIN_DIR}/tsc"

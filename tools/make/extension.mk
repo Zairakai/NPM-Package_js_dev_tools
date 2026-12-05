@@ -1,15 +1,16 @@
 ## —— Browser extension ——
 
 # The targets of a browser extension (Vite build, one folder per browser). The build itself is `make build`.
-# They run the scripts of the project: tools/package.mjs, tools/browsers.mjs and the scripts of package.json.
+# They run in the Node image through scripts/extension.sh, which calls the scripts of the project: tools/package.mjs,
+# tools/browsers.mjs and Vite. `make e2e` is the exception: the browser needs a screen, so it runs on the host.
 
 .PHONY: dev
 dev: ## Rebuild on every change (BROWSER=firefox for one browser)
-	@BROWSER=$${BROWSER:-chromium} npx vite build --watch
+	@bash $(NPM_DIRECTORY_TOOLS_SCRIPTS_DIR)/extension.sh dev "$${BROWSER:-chromium}"
 
 .PHONY: package
 package: ## Make the zips of the built extension, in dist/
-	@node tools/package.mjs
+	@bash $(NPM_DIRECTORY_TOOLS_SCRIPTS_DIR)/extension.sh package
 
 .PHONY: e2e
 e2e: ## Run the extension in a real browser, with the accessibility checks (BROWSER=chrome|edge|firefox)
@@ -17,12 +18,12 @@ e2e: ## Run the extension in a real browser, with the accessibility checks (BROW
 
 .PHONY: browsers
 browsers: ## List the supported browsers
-	@node tools/browsers.mjs list
+	@bash $(NPM_DIRECTORY_TOOLS_SCRIPTS_DIR)/extension.sh browsers
 
 .PHONY: browser-add
 browser-add: ## Support a browser: make browser-add ID=<id> LABEL="<label>" MANIFEST=manifests/<id>.json
-	@node tools/browsers.mjs add "$(ID)" "$(LABEL)" "$(MANIFEST)"
+	@bash $(NPM_DIRECTORY_TOOLS_SCRIPTS_DIR)/extension.sh browser-add "$(ID)" "$(LABEL)" "$(MANIFEST)"
 
 .PHONY: browser-remove
 browser-remove: ## Stop supporting a browser: make browser-remove ID=<id>
-	@node tools/browsers.mjs remove "$(ID)"
+	@bash $(NPM_DIRECTORY_TOOLS_SCRIPTS_DIR)/extension.sh browser-remove "$(ID)"

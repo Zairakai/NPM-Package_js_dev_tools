@@ -84,7 +84,7 @@ The type is detected from the files of the project, and it decides what is publi
 | :--- | :--- | :--- |
 | `npm-package` | default | pipeline, documentation site and the three governance files |
 | `laravel-app` | `artisan` and `resources/js` | delegates to `laravel-dev-tools` for the full-stack pipeline |
-| `extension` | `browsers.json` and `manifests/base.json` | adds `make dev`, `package`, `e2e`, `browsers`, `browser-add` and `browser-remove`; publishes no pipeline, no documentation site, and only the code of conduct (the guide and the policy come with the extension template) |
+| `extension` | `browsers.json` and `manifests/base.json` | adds `make dev`, `package`, `e2e`, `browsers`, `browser-add` and `browser-remove`, which run in the Node image like the other tools (`make e2e` runs on the host: the browser needs a screen); ESLint checks and fixes the whole project, not only `src/` (the tools, the tests and the config of the build are code too); publishes no pipeline, no documentation site, and only the code of conduct (the guide and the policy come with the extension template) |
 
 ## Usage
 

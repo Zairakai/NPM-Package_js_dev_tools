@@ -21,7 +21,9 @@ vi.mock('node:child_process', () => ({
 vi.mock('node:fs', () => ({
   existsSync: (path) => world.files.has(path),
   readFileSync: (path) => {
-    if (!world.files.has(path)) throw new Error(`ENOENT: ${path}`)
+    if (!world.files.has(path)) {
+      throw new Error(`ENOENT: ${path}`)
+    }
 
     return world.files.get(path)
   },
@@ -47,8 +49,9 @@ const POLICY = {
 }
 
 const defaultExec = (command, args) => {
-  if (command === 'gpg' && args[0] === '--list-secret-keys')
+  if (command === 'gpg' && args[0] === '--list-secret-keys') {
     return 'sec\nfpr:::::::::ABCDEF:'
+  }
 
   return ''
 }
@@ -57,10 +60,15 @@ const defaultExec = (command, args) => {
 const routes =
   (extra = () => null) =>
   (method, url, body) => {
-    if (url.endsWith(POLICY_URL)) return { status: 200, body: POLICY }
-    if (url.endsWith('/user')) return { status: 200, body: { id: 7 } }
-    if (url.includes('/milestones'))
+    if (url.endsWith(POLICY_URL)) {
+      return { status: 200, body: POLICY }
+    }
+    if (url.endsWith('/user')) {
+      return { status: 200, body: { id: 7 } }
+    }
+    if (url.includes('/milestones')) {
       return { status: 200, body: [{ id: 3, title: 'Maintenance' }] }
+    }
 
     return extra(method, url, body)
   }
@@ -342,12 +350,18 @@ describe('cascade', () => {
           ],
         }
       }
-      if (url.includes('/projects/3/repository/files'))
+      if (url.includes('/projects/3/repository/files')) {
         return { status: 404, body: null }
-      if (url.includes('/repository/files')) return { status: 200, body: {} }
-      if (url.endsWith('/projects/4/pipeline'))
+      }
+      if (url.includes('/repository/files')) {
+        return { status: 200, body: {} }
+      }
+      if (url.endsWith('/projects/4/pipeline')) {
         return { status: 400, body: null }
-      if (url.endsWith('/pipeline')) return { status: 201, body: {} }
+      }
+      if (url.endsWith('/pipeline')) {
+        return { status: 201, body: {} }
+      }
 
       return null
     })
@@ -383,11 +397,12 @@ describe('cascade', () => {
     world.files.set('composer.json', JSON.stringify({ name: 'zairakai/demo' }))
     world.files.set('.dependency-update.json', config)
     world.route = (method, url) => {
-      if (url.includes('packagist'))
+      if (url.includes('packagist')) {
         return {
           status: 200,
           body: { packages: { 'zairakai/demo': [{ version: '2.0.0' }] } },
         }
+      }
 
       return { status: 200, body: [] }
     }
@@ -416,12 +431,15 @@ describe('cascade', () => {
 describe('release', () => {
   it('opens a merge request from develop into main and sets it to merge', async () => {
     world.route = routes((method, url) => {
-      if (method === 'GET' && url.includes('/merge_requests'))
+      if (method === 'GET' && url.includes('/merge_requests')) {
         return { status: 200, body: [] }
-      if (method === 'POST' && url.endsWith('/merge_requests'))
+      }
+      if (method === 'POST' && url.endsWith('/merge_requests')) {
         return { status: 201, body: { iid: 12 } }
-      if (method === 'PUT' && url.endsWith('/12/merge'))
+      }
+      if (method === 'PUT' && url.endsWith('/12/merge')) {
         return { status: 200, body: {} }
+      }
 
       return { status: 200, body: [] }
     })
@@ -434,9 +452,12 @@ describe('release', () => {
 
   it('sets the open merge request to merge', async () => {
     world.route = routes((method, url) => {
-      if (method === 'GET' && url.includes('source_branch=develop'))
+      if (method === 'GET' && url.includes('source_branch=develop')) {
         return { status: 200, body: [{ iid: 9 }] }
-      if (method === 'PUT') return { status: 200, body: {} }
+      }
+      if (method === 'PUT') {
+        return { status: 200, body: {} }
+      }
 
       return { status: 200, body: [] }
     })
@@ -448,9 +469,12 @@ describe('release', () => {
 
   it('leaves the request open when it cannot be set to merge', async () => {
     world.route = routes((method, url) => {
-      if (method === 'GET' && url.includes('source_branch=develop'))
+      if (method === 'GET' && url.includes('source_branch=develop')) {
         return { status: 200, body: [{ iid: 9 }] }
-      if (method === 'PUT') return { status: 405, body: null }
+      }
+      if (method === 'PUT') {
+        return { status: 405, body: null }
+      }
 
       return { status: 200, body: [] }
     })
@@ -487,7 +511,9 @@ describe('release', () => {
           ],
         }
       }
-      if (method === 'GET') return { status: 200, body: [{ iid: 9 }] }
+      if (method === 'GET') {
+        return { status: 200, body: [{ iid: 9 }] }
+      }
 
       return { status: 200, body: {} }
     })
@@ -500,7 +526,9 @@ describe('release', () => {
 
   it('does not stop a release when the audit cannot be read', async () => {
     world.exec = (command, args) => {
-      if (command === 'npm' && args[0] === 'audit') throw new Error('offline')
+      if (command === 'npm' && args[0] === 'audit') {
+        throw new Error('offline')
+      }
 
       return ''
     }
@@ -532,11 +560,18 @@ describe('tag', () => {
     (command, args) => {
       const line = [command, ...args].join(' ')
 
-      if (line === 'git tag --list') return tags
-      if (line.startsWith('git log')) return commits
-      if (line.startsWith('git show')) return before
-      if (command === 'gpg' && args[0] === '--list-secret-keys')
+      if (line === 'git tag --list') {
+        return tags
+      }
+      if (line.startsWith('git log')) {
+        return commits
+      }
+      if (line.startsWith('git show')) {
+        return before
+      }
+      if (command === 'gpg' && args[0] === '--list-secret-keys') {
         return 'fpr:::::::::ABCDEF:'
+      }
 
       return ''
     }
@@ -591,15 +626,17 @@ describe('tag', () => {
       let installed = false
 
       return (command, args) => {
-        if (command === 'gpg' && args[0] === '--version' && !installed)
+        if (command === 'gpg' && args[0] === '--version' && !installed) {
           throw new Error('gpg: not found')
+        }
         if (installers.includes(command)) {
           installed = true
 
           return ''
         }
-        if (command === 'apk' || command === 'apt-get')
+        if (command === 'apk' || command === 'apt-get') {
           throw new Error(`${command}: not found`)
+        }
 
         return git()(command, args)
       }
@@ -630,8 +667,9 @@ describe('tag', () => {
     it('fails when it is still missing after the install', async () => {
       world.files.set('package.json', manifest('^1.1.0'))
       world.exec = (command, args) => {
-        if (command === 'gpg' && args[0] === '--version')
+        if (command === 'gpg' && args[0] === '--version') {
           throw new Error('gpg: not found')
+        }
 
         return git()(command, args)
       }
@@ -671,13 +709,18 @@ describe('audit', () => {
       pipeline = 201,
     } = {}) =>
     (method, url) => {
-      if (method === 'GET' && url.includes('/issues'))
+      if (method === 'GET' && url.includes('/issues')) {
         return { status: 200, body: issues }
-      if (method === 'POST' && url.endsWith('/issues')) return created
-      if (method === 'GET' && url.includes('/merge_requests'))
+      }
+      if (method === 'POST' && url.endsWith('/issues')) {
+        return created
+      }
+      if (method === 'GET' && url.includes('/merge_requests')) {
         return { status: 200, body: mergeRequests }
-      if (method === 'POST' && url.endsWith('/pipeline'))
+      }
+      if (method === 'POST' && url.endsWith('/pipeline')) {
         return { status: pipeline, body: {} }
+      }
 
       return { status: 200, body: {} }
     }
@@ -715,8 +758,12 @@ describe('audit', () => {
 
   it('creates an issue without assignee when the user is unknown', async () => {
     world.route = (method, url) => {
-      if (url.endsWith(POLICY_URL)) return { status: 200, body: POLICY }
-      if (url.endsWith('/user')) return { status: 401, body: null }
+      if (url.endsWith(POLICY_URL)) {
+        return { status: 200, body: POLICY }
+      }
+      if (url.endsWith('/user')) {
+        return { status: 401, body: null }
+      }
 
       return answering()(method, url)
     }
@@ -888,9 +935,12 @@ describe('policy', () => {
       },
     } = {}) =>
     (method, url) => {
-      if (method === 'GET' && url.includes('/merge_requests'))
+      if (method === 'GET' && url.includes('/merge_requests')) {
         return { status: 200, body: mergeRequests }
-      if (method === 'POST' && url.endsWith('/merge_requests')) return created
+      }
+      if (method === 'POST' && url.endsWith('/merge_requests')) {
+        return created
+      }
 
       return { status: 200, body: {} }
     }
@@ -925,7 +975,9 @@ describe('policy', () => {
 
   it('lifts nothing when the peer range cannot be read', async () => {
     world.exec = (command, args) => {
-      if (command === 'npm') throw new Error('offline')
+      if (command === 'npm') {
+        throw new Error('offline')
+      }
 
       return defaultExec(command, args)
     }
@@ -1000,11 +1052,15 @@ describe('update', () => {
       merge = 200,
     } = {}) =>
     (method, url) => {
-      if (method === 'GET' && url.includes('/merge_requests'))
+      if (method === 'GET' && url.includes('/merge_requests')) {
         return { status: 200, body: mergeRequests }
-      if (method === 'POST' && url.endsWith('/merge_requests')) return created
-      if (method === 'PUT' && url.endsWith('/merge'))
+      }
+      if (method === 'POST' && url.endsWith('/merge_requests')) {
+        return created
+      }
+      if (method === 'PUT' && url.endsWith('/merge')) {
         return { status: merge, body: {} }
+      }
 
       return { status: 200, body: {} }
     }
@@ -1013,11 +1069,18 @@ describe('update', () => {
     (command, args) => {
       const line = [command, ...args].join(' ')
 
-      if (line.startsWith('git show HEAD:')) return JSON.stringify(manifest)
-      if (line.startsWith('git status --porcelain')) return status
-      if (line.startsWith('git diff -U0')) return diff
-      if (command === 'npm' && args[0] === 'audit' && args[1] === '--json')
+      if (line.startsWith('git show HEAD:')) {
+        return JSON.stringify(manifest)
+      }
+      if (line.startsWith('git status --porcelain')) {
+        return status
+      }
+      if (line.startsWith('git diff -U0')) {
+        return diff
+      }
+      if (command === 'npm' && args[0] === 'audit' && args[1] === '--json') {
         return JSON.stringify({ vulnerabilities: {} })
+      }
 
       return defaultExec(command, args)
     }
@@ -1119,8 +1182,9 @@ describe('update', () => {
   it('goes on when the lock file cannot be refreshed', async () => {
     const base = world.exec
     world.exec = (command, args) => {
-      if (command === 'npm' && args[0] === 'update')
+      if (command === 'npm' && args[0] === 'update') {
         throw new Error('ETARGET\nmore')
+      }
 
       return base(command, args)
     }
@@ -1141,8 +1205,9 @@ describe('update', () => {
           vulnerabilities: { minimatch: { range: '>=10.0.0 <10.2.7' } },
         })
       }
-      if (command === 'npm' && args[0] === 'view')
+      if (command === 'npm' && args[0] === 'view') {
         return JSON.stringify(['10.2.6', '10.2.7', '11.0.0'])
+      }
 
       return base(command, args)
     }
@@ -1170,8 +1235,9 @@ describe('update', () => {
           vulnerabilities: { 'js-yaml': { range: '<4.3.2' } },
         })
       }
-      if (command === 'npm' && args[0] === 'view')
+      if (command === 'npm' && args[0] === 'view') {
         return JSON.stringify(['4.3.1', '4.3.2'])
+      }
 
       return base(command, args)
     }
@@ -1187,10 +1253,12 @@ describe('update', () => {
     process.env.UPDATE_URGENT = 'true'
     const base = world.exec
     world.exec = (command, args) => {
-      if (command === 'npm' && args[0] === 'audit' && args[1] === 'fix')
+      if (command === 'npm' && args[0] === 'audit' && args[1] === 'fix') {
         throw new Error('no fix\nmore')
-      if (command === 'npm' && args[0] === 'audit')
+      }
+      if (command === 'npm' && args[0] === 'audit') {
         throw new Error('audit down\nmore')
+      }
 
       return base(command, args)
     }
@@ -1260,7 +1328,9 @@ describe('update', () => {
 
   it('sets no milestone when the project has none', async () => {
     world.route = (method, url) => {
-      if (url.includes('/milestones')) return { status: 200, body: [] }
+      if (url.includes('/milestones')) {
+        return { status: 200, body: [] }
+      }
 
       return routes(answering())(method, url)
     }

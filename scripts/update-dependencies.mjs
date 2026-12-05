@@ -116,8 +116,12 @@ export function latestTag(tags) {
 export function nextVersion(last, level) {
   const [major, minor, patch] = last.split('.').map(Number)
 
-  if (level === 'major') return `${major + 1}.0.0`
-  if (level === 'minor') return `${major}.${minor + 1}.0`
+  if (level === 'major') {
+    return `${major + 1}.0.0`
+  }
+  if (level === 'minor') {
+    return `${major}.${minor + 1}.0`
+  }
 
   return `${major}.${minor}.${patch + 1}`
 }
@@ -210,14 +214,18 @@ export function planTag({
   after,
   sections = RUNTIME_SECTIONS,
 }) {
-  if (config.tag.when === 'never')
+  if (config.tag.when === 'never') {
     return {
       version: null,
       reason: 'the project is never tagged by the update',
     }
-  if (!last) return { version: null, reason: 'there is no tag yet' }
-  if (commits.length === 0)
+  }
+  if (!last) {
+    return { version: null, reason: 'there is no tag yet' }
+  }
+  if (commits.length === 0) {
     return { version: null, reason: 'no update since the last tag' }
+  }
 
   if (
     config.tag.when === 'runtime' &&
@@ -253,7 +261,9 @@ export function isRefOnlyChange(diff) {
 
 /** The problems of a policy document, as a list of sentences (empty when it is valid). */
 export function validatePolicy(doc) {
-  if (!Array.isArray(doc?.entries)) return ['"entries" must be a list.']
+  if (!Array.isArray(doc?.entries)) {
+    return ['"entries" must be a list.']
+  }
 
   const errors = []
   const seen = new Set()
@@ -262,20 +272,26 @@ export function validatePolicy(doc) {
     const where = `entries[${index}]`
     const name = typeof entry?.package === 'string' ? entry.package : ''
 
-    if (name === '') errors.push(`${where}: "package" is missing.`)
-    else if (seen.has(name)) errors.push(`${where}: "${name}" is listed twice.`)
+    if (name === '') {
+      errors.push(`${where}: "package" is missing.`)
+    } else if (seen.has(name)) {
+      errors.push(`${where}: "${name}" is listed twice.`)
+    }
     seen.add(name)
 
-    if (typeof entry?.reason !== 'string' || entry.reason.trim() === '')
+    if (typeof entry?.reason !== 'string' || entry.reason.trim() === '') {
       errors.push(`${where}: "reason" is missing.`)
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(entry?.since ?? ''))
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(entry?.since ?? '')) {
       errors.push(`${where}: "since" must be a date (YYYY-MM-DD).`)
+    }
 
     if (undefined !== entry?.unblock) {
       const { version, peers } = entry.unblock ?? {}
 
-      if (semver.valid(version) === null)
+      if (semver.valid(version) === null) {
         errors.push(`${where}: "unblock.version" must be a version (X.Y.Z).`)
+      }
       if (
         !Array.isArray(peers) ||
         peers.length === 0 ||
@@ -302,7 +318,9 @@ export async function fetchPolicy(
     const response = await fetchImpl(url, {
       signal: AbortSignal.timeout(20000),
     })
-    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`)
+    }
     doc = await response.json()
   } catch (error) {
     throw new Error(
@@ -312,10 +330,11 @@ export async function fetchPolicy(
   }
 
   const errors = validatePolicy(doc)
-  if (errors.length > 0)
+  if (errors.length > 0) {
     throw new Error(
       `The dependency policy is not valid (${url}): ${errors.join(' ')}`,
     )
+  }
 
   return doc
 }
@@ -332,7 +351,9 @@ export function rejectedPackages(config, policy) {
 
 /** Whether the condition of an entry is met: every package of `peers` accepts the version in its peer range. */
 export function isLifted(entry, ranges) {
-  if (!entry.unblock) return false
+  if (!entry.unblock) {
+    return false
+  }
 
   return entry.unblock.peers.every((peer) => {
     const range = ranges[peer]
@@ -350,7 +371,9 @@ export function lockedVersions(lock) {
   const versions = {}
 
   for (const [path, info] of Object.entries(lock?.packages ?? {})) {
-    if (path === '' || !info?.version) continue
+    if (path === '' || !info?.version) {
+      continue
+    }
 
     const name = path.slice(
       path.lastIndexOf('node_modules/') + 'node_modules/'.length,
@@ -415,7 +438,9 @@ export function syncDependabot(text, names, ecosystem) {
   )
   const match = pattern.exec(text)
 
-  if (match === null) return null
+  if (match === null) {
+    return null
+  }
 
   const indent = match[1]
   const rules =
@@ -446,9 +471,12 @@ export function fixedOverrides(overrides, vulnerabilities, versionsOf) {
       semver.valid(pinned) === null ||
       typeof range !== 'string' ||
       semver.validRange(range) === null
-    )
+    ) {
       continue
-    if (!semver.satisfies(pinned, range)) continue
+    }
+    if (!semver.satisfies(pinned, range)) {
+      continue
+    }
 
     const candidates = (versionsOf(name) ?? []).filter(
       (version) =>
@@ -459,7 +487,9 @@ export function fixedOverrides(overrides, vulnerabilities, versionsOf) {
     )
     const best = semver.maxSatisfying(candidates, '*')
 
-    if (best && semver.gt(best, pinned)) fixes[name] = best
+    if (best && semver.gt(best, pinned)) {
+      fixes[name] = best
+    }
   }
 
   return fixes
@@ -483,7 +513,9 @@ export function refreshableNames(lock, scopes = TRUSTED_SCOPES) {
 /** The age, as a date, from which a version is taken: now minus the cooling period ("3d", "12h"). */
 export function cooldownDate(cooldown, now = new Date()) {
   const match = /^(\d+)\s*([dhm])$/.exec(cooldown)
-  if (!match) return null
+  if (!match) {
+    return null
+  }
 
   const unit = { d: 86_400_000, h: 3_600_000, m: 60_000 }[match[2]]
 
@@ -500,7 +532,9 @@ export function isInherited(lock, name, scope = GROUP_SCOPE) {
   const edges = new Map()
 
   for (const [path, node] of Object.entries(packages)) {
-    if (path === '') continue
+    if (path === '') {
+      continue
+    }
 
     const key = path.slice(
       path.lastIndexOf('node_modules/') + 'node_modules/'.length,
@@ -567,7 +601,9 @@ export function parseNpmAudit(report) {
   for (const entry of Object.values(report?.vulnerabilities ?? {})) {
     for (const via of entry.via ?? []) {
       // A string only names another vulnerable package: the advisory itself is on that one.
-      if (typeof via !== 'object' || via === null) continue
+      if (typeof via !== 'object' || via === null) {
+        continue
+      }
 
       const row = {
         id: advisoryId(via),
@@ -632,14 +668,18 @@ export function auditGate(report) {
  */
 export function auditAlert(opened, project) {
   const notable = opened.filter(({ row }) => isNotable(row.severity))
-  if (notable.length === 0) return null
+  if (notable.length === 0) {
+    return null
+  }
 
   const silent = opened.length - notable.length
   const lines = notable.map(
     ({ row, url }) =>
       `${row.package} (${row.id}, ${row.severity || 'unknown'}): ${url}`,
   )
-  if (silent > 0) lines.push(`${silent} more of a low severity, issue only.`)
+  if (silent > 0) {
+    lines.push(`${silent} more of a low severity, issue only.`)
+  }
 
   return {
     title: `Security advisories: ${notable.length} new in ${project}`,
@@ -711,7 +751,9 @@ function capture(command, args = []) {
       maxBuffer: 64 * 1024 * 1024,
     })
   } catch (error) {
-    if (error.stdout) return error.stdout
+    if (error.stdout) {
+      return error.stdout
+    }
 
     throw new Error(
       secret(
@@ -740,7 +782,9 @@ async function api(method, path, body, token = process.env.GITLAB_TOKEN) {
 }
 
 function parseBody(text) {
-  if (!text) return null
+  if (!text) {
+    return null
+  }
 
   try {
     return JSON.parse(text)
@@ -763,10 +807,11 @@ function assertEnvironment() {
     'CI_PROJECT_PATH',
     'CI_SERVER_HOST',
   ]) {
-    if (!process.env[name])
+    if (!process.env[name]) {
       throw new Error(
         `${name} is not set: run this in GitLab CI, with the group variable GITLAB_TOKEN.`,
       )
+    }
   }
 
   // The runner clones the project with another user than the one of the job: Git refuses it otherwise.
@@ -778,13 +823,16 @@ function ensureGpg() {
   const available = () => {
     try {
       run('gpg', ['--version'])
+
       return true
     } catch {
       return false
     }
   }
 
-  if (available()) return
+  if (available()) {
+    return
+  }
 
   for (const [command, args] of [
     ['apk', ['add', '--no-cache', 'gnupg']],
@@ -796,7 +844,9 @@ function ensureGpg() {
       continue
     }
 
-    if (available()) return
+    if (available()) {
+      return
+    }
   }
 
   throw new Error(
@@ -863,6 +913,7 @@ async function mergeWhenGreen(iid) {
 
     if (result.ok) {
       log(`Merge request !${iid}: it is merged when its pipeline succeeds.`)
+
       return true
     }
 
@@ -901,7 +952,9 @@ function ncu(args) {
 /** Raise the overrides that pin a vulnerable version, then install. Returns the raised ones. */
 function raiseVulnerableOverrides() {
   const manifest = JSON.parse(readFileSync('package.json', 'utf8'))
-  if (!manifest.overrides) return {}
+  if (!manifest.overrides) {
+    return {}
+  }
 
   const report = JSON.parse(capture('npm', ['audit', '--json']) || '{}')
   const fixes = fixedOverrides(
@@ -912,9 +965,11 @@ function raiseVulnerableOverrides() {
   )
 
   for (const [name, version] of Object.entries(fixes)) {
-    if (typeof manifest.overrides[name] === 'string')
+    if (typeof manifest.overrides[name] === 'string') {
       manifest.overrides[name] = version
-    else manifest.overrides[name]['.'] = version
+    } else {
+      manifest.overrides[name]['.'] = version
+    }
   }
 
   if (Object.keys(fixes).length > 0) {
@@ -934,6 +989,7 @@ async function update(config) {
     )
   ) {
     log('An update is already open: nothing to do.')
+
     return
   }
 
@@ -993,8 +1049,9 @@ async function update(config) {
       // npm audit fix leaves the overrides alone: one that pins a vulnerable version is raised here.
       try {
         const raised = raiseVulnerableOverrides()
-        for (const [name, version] of Object.entries(raised))
+        for (const [name, version] of Object.entries(raised)) {
           log(`The override of ${name} is raised to ${version}.`)
+        }
       } catch (error) {
         log(
           `The overrides are not raised this time: ${secret(error.message).split('\n')[0]}`,
@@ -1024,6 +1081,7 @@ async function update(config) {
 
   if (run('git', ['status', '--porcelain', '--', ...files]) === '') {
     log('Everything is up to date.')
+
     return
   }
 
@@ -1047,10 +1105,11 @@ async function update(config) {
     ...(await mergeRequestOptions()),
   })
 
-  if (!request.ok)
+  if (!request.ok) {
     throw new Error(
       `The merge request could not be created: ${secret(JSON.stringify(request.data))}`,
     )
+  }
 
   log(`Merge request !${request.data.iid} created.`)
   await mergeWhenGreen(request.data.iid)
@@ -1084,6 +1143,7 @@ async function release() {
 
   if (existing.length > 0) {
     await mergeWhenGreen(existing[0].iid)
+
     return
   }
 
@@ -1096,10 +1156,11 @@ async function release() {
     ...(await mergeRequestOptions()),
   })
 
-  if (!request.ok)
+  if (!request.ok) {
     throw new Error(
       `The merge request could not be created: ${secret(JSON.stringify(request.data))}`,
     )
+  }
 
   log(`Merge request !${request.data.iid} created.`)
   await mergeWhenGreen(request.data.iid)
@@ -1138,6 +1199,7 @@ async function tag(config) {
 
   if (!plan.version) {
     log(`No tag: ${plan.reason}.`)
+
     return
   }
 
@@ -1172,7 +1234,9 @@ async function isAvailable(ecosystem, name, version) {
 
   const response = await fetch(`https://repo.packagist.org/p2/${name}.json`)
 
-  if (!response.ok) return false
+  if (!response.ok) {
+    return false
+  }
 
   const data = await response.json()
 
@@ -1186,6 +1250,7 @@ async function cascade(config) {
 
   if (!config.cascade) {
     log('No cascade configured.')
+
     return
   }
 
@@ -1193,7 +1258,9 @@ async function cascade(config) {
   const name = JSON.parse(readFileSync(ECOSYSTEMS[ecosystem].file, 'utf8')).name
   const version = process.env.CI_COMMIT_TAG
 
-  if (!version) throw new Error('The cascade runs on the pipeline of a tag.')
+  if (!version) {
+    throw new Error('The cascade runs on the pipeline of a tag.')
+  }
 
   // The registry needs a few minutes to list a new version: wait for it instead of waiting for a fixed hour.
   let available = false
@@ -1205,13 +1272,16 @@ async function cascade(config) {
       available = false
     }
 
-    if (!available) await sleep(30_000)
+    if (!available) {
+      await sleep(30_000)
+    }
   }
 
-  if (!available)
+  if (!available) {
     throw new Error(
       `${name}@${version} is not on the registry after 30 minutes.`,
     )
+  }
 
   for (const group of config.cascade.groups ?? []) {
     const projects = await api(
@@ -1220,7 +1290,9 @@ async function cascade(config) {
     )
 
     for (const project of Array.isArray(projects.data) ? projects.data : []) {
-      if (String(project.id) === String(projectId())) continue
+      if (String(project.id) === String(projectId())) {
+        continue
+      }
 
       // Opt-in: a project is updated only if it has the same file.
       const file = await api(
@@ -1269,8 +1341,9 @@ async function createIssue(title, description, labels, token) {
   // The assignee is given by the variable ISSUE_ASSIGNEE_ID; without it, the user of the token.
   let assignee = Number(process.env.ISSUE_ASSIGNEE_ID) || 0
 
-  if (assignee === 0)
+  if (assignee === 0) {
     assignee = (await api('GET', '/user', undefined, token)).data?.id ?? 0
+  }
 
   const issue = await api(
     'POST',
@@ -1284,10 +1357,11 @@ async function createIssue(title, description, labels, token) {
     token,
   )
 
-  if (!issue.ok)
+  if (!issue.ok) {
     throw new Error(
       `The issue could not be created: ${secret(JSON.stringify(issue.data))}`,
     )
+  }
 
   return issue.data.web_url
 }
@@ -1312,8 +1386,9 @@ async function closeResolved(titles, token) {
     if (
       !issue.title.startsWith(ADVISORY_TITLE_PREFIX) ||
       titles.includes(issue.title)
-    )
+    ) {
       continue
+    }
 
     const path = `/projects/${projectId()}/issues/${issue.iid}`
     await api(
@@ -1335,7 +1410,9 @@ async function closeResolved(titles, token) {
 
 /** A push notification through ntfy, when NTFY_URL is set. A failure never stops the audit. */
 async function notify(title, message) {
-  if (!process.env.NTFY_URL) return
+  if (!process.env.NTFY_URL) {
+    return
+  }
 
   try {
     await fetch(process.env.NTFY_URL, {
@@ -1410,7 +1487,9 @@ async function audit() {
 
   // One message per audit, whatever the number of new advisories.
   const alert = auditAlert(opened, process.env.CI_PROJECT_PATH)
-  if (alert) await notify(alert.title, alert.message)
+  if (alert) {
+    await notify(alert.title, alert.message)
+  }
 
   await closeResolved(titles, token)
 
@@ -1420,6 +1499,7 @@ async function audit() {
         ? 'Nothing urgent: the weekly update takes the rest.'
         : 'AUTO_FIX is off: update by hand.',
     )
+
     return
   }
 
@@ -1429,6 +1509,7 @@ async function audit() {
     )
   ) {
     log('An update is already open: nothing to start.')
+
     return
   }
 
@@ -1469,7 +1550,9 @@ async function policyValidate() {
   let failed = false
 
   for (const file of Object.values(POLICY_FILES)) {
-    if (!existsSync(file)) continue
+    if (!existsSync(file)) {
+      continue
+    }
 
     let errors
     try {
@@ -1478,11 +1561,15 @@ async function policyValidate() {
       errors = [`not valid JSON (${error.message}).`]
     }
 
-    for (const message of errors) console.error(`${file}: ${message}`)
+    for (const message of errors) {
+      console.error(`${file}: ${message}`)
+    }
     failed ||= errors.length > 0
   }
 
-  if (failed) throw new Error('The dependency policy is not valid.')
+  if (failed) {
+    throw new Error('The dependency policy is not valid.')
+  }
   log('The dependency policy is valid.')
 }
 
@@ -1493,11 +1580,14 @@ async function policyWatch() {
   const file = POLICY_FILES.npm
   const doc = JSON.parse(readFileSync(file, 'utf8'))
   const errors = validatePolicy(doc)
-  if (errors.length > 0)
+  if (errors.length > 0) {
     throw new Error(`${file} is not valid: ${errors.join(' ')}`)
+  }
 
   const lifted = doc.entries.filter((entry) => {
-    if (!entry.unblock) return false
+    if (!entry.unblock) {
+      return false
+    }
 
     const ranges = Object.fromEntries(
       entry.unblock.peers.map((peer) => [peer, peerRange(peer, entry.package)]),
@@ -1508,6 +1598,7 @@ async function policyWatch() {
 
   if (lifted.length === 0) {
     log('No entry can be lifted.')
+
     return
   }
 
@@ -1517,6 +1608,7 @@ async function policyWatch() {
     )
   ) {
     log('A merge request that lifts an entry is already open.')
+
     return
   }
 
@@ -1549,10 +1641,11 @@ async function policyWatch() {
     ...(await mergeRequestOptions()),
   })
 
-  if (!request.ok)
+  if (!request.ok) {
     throw new Error(
       `The merge request could not be created: ${secret(JSON.stringify(request.data))}`,
     )
+  }
 
   log(`Merge request !${request.data.iid} created.`)
   await notify(
@@ -1564,8 +1657,9 @@ async function policyWatch() {
 
 /** Fail when the working tree updates a package of the policy compared with `base`: a range or a locked version. */
 async function policyCheck(_config, base) {
-  if (!base)
+  if (!base) {
     throw new Error('Usage: node update-dependencies.mjs policy-check <ref>')
+  }
 
   const blocked = (await readPolicy('npm')).entries.map(
     (entry) => entry.package,
@@ -1588,19 +1682,23 @@ async function policyCheck(_config, base) {
     afterLock: now('package-lock.json'),
   })
 
-  for (const problem of problems) console.error(problem)
-  if (problems.length > 0)
+  for (const problem of problems) {
+    console.error(problem)
+  }
+  if (problems.length > 0) {
     throw new Error(
       'The change updates a package that the dependency policy holds back.',
     )
+  }
 
   log('No package of the dependency policy is updated.')
 }
 
 /** Rewrite the ignore rules of .github/dependabot.yml from the policy. The workflow of the repository commits the result. */
 async function dependabotSync() {
-  if (!existsSync(DEPENDABOT_FILE))
+  if (!existsSync(DEPENDABOT_FILE)) {
     throw new Error(`${DEPENDABOT_FILE} does not exist.`)
+  }
 
   const names = (await readPolicy('npm')).entries.map((entry) => entry.package)
   const text = readFileSync(DEPENDABOT_FILE, 'utf8')
@@ -1614,6 +1712,7 @@ async function dependabotSync() {
 
   if (synced === text) {
     log('The ignore rules of Dependabot are in sync with the policy.')
+
     return
   }
 
@@ -1625,20 +1724,26 @@ async function dependabotSync() {
 
 /** The audit of a pipeline: reads the report of `npm audit --json`, and fails on an advisory of the urgent level. */
 function auditCheck(_config, file) {
-  if (!file)
+  if (!file) {
     throw new Error(
       'Usage: node update-dependencies.mjs audit-check <report of npm audit --json>',
     )
+  }
 
   const { blocking, other } = auditGate(JSON.parse(readFileSync(file, 'utf8')))
   const line = (row) =>
     `${row.package} (${row.id}, ${row.severity || 'unknown'}): ${row.link}`
 
-  for (const row of other) console.info(`Not blocking: ${line(row)}`)
-  for (const row of blocking) console.error(`Blocking: ${line(row)}`)
+  for (const row of other) {
+    console.info(`Not blocking: ${line(row)}`)
+  }
+  for (const row of blocking) {
+    console.error(`Blocking: ${line(row)}`)
+  }
 
   if (blocking.length > 0) {
     process.exitCode = 1
+
     return
   }
 
@@ -1664,6 +1769,7 @@ export async function main(mode, argument) {
       'Usage: node update-dependencies.mjs update | release | tag | cascade | audit | audit-check <report> | policy | policy-validate',
     )
     process.exitCode = 1
+
     return
   }
 

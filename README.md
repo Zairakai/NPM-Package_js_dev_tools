@@ -166,6 +166,9 @@ The files that are published, the rule for each kind of file, the thin files of 
 
 ## GitLab CI pipeline templates
 
+The published `.gitlab-ci.yml` of a package holds the installed version as its `ref`. It is written again by a publication:
+the jobs of the project go in `.gitlab/ci/project.yml`, which it includes when the file exists and never overwrites.
+
 Include in your consumer project's `.gitlab-ci.yml`:
 
 ```yaml

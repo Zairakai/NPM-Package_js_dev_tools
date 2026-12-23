@@ -143,6 +143,34 @@ teardown() {
   [ "$status" -eq 0 ]
 }
 
+# --publish=gitlab-ci (in fake project context)
+# ================
+
+@test "setup-project.sh --publish=gitlab-ci writes the installed ref and includes the jobs of the project" {
+  cd "$FAKE_PROJECT"
+  echo '{"version":"9.8.7"}' > node_modules/@zairakai/js-dev-tools/package.json
+  run bash "node_modules/@zairakai/js-dev-tools/scripts/setup-project.sh" --publish=gitlab-ci
+  [ "$status" -eq 0 ]
+  grep -q 'ref: 9.8.7' .gitlab-ci.yml
+  grep -q "local: '.gitlab/ci/project.yml'" .gitlab-ci.yml
+}
+
+@test "setup-project.sh --publish=gitlab-ci --force names the jobs it removes" {
+  cd "$FAKE_PROJECT"
+  printf 'variables:\n  A: "1"\n\nmy:job:\n  script: true\n' > .gitlab-ci.yml
+  run bash "node_modules/@zairakai/js-dev-tools/scripts/setup-project.sh" --publish=gitlab-ci --force
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Removed from .gitlab-ci.yml: my:job."* ]]
+}
+
+@test "setup-project.sh --publish=gitlab-ci --force goes through on a file without any job" {
+  cd "$FAKE_PROJECT"
+  printf 'variables:\n  A: "1"\n' > .gitlab-ci.yml
+  run bash "node_modules/@zairakai/js-dev-tools/scripts/setup-project.sh" --publish=gitlab-ci --force
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"Removed from .gitlab-ci.yml"* ]]
+}
+
 # --publish=eslint (in fake project context)
 # ================
 

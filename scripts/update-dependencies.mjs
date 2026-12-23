@@ -1058,6 +1058,9 @@ async function update(config) {
         )
       }
     }
+
+    // `npm update` can drop the optional packages of the other platforms, and `npm ci` then refuses the lock file.
+    run('npm', ['install', '--package-lock-only', '--no-audit', '--no-fund'])
   }
 
   const after = JSON.parse(readFileSync(ecosystem.file, 'utf8'))

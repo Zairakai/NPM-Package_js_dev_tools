@@ -90,12 +90,7 @@ js:quality:typecheck:
     - .js:rules
   stage: quality
   script:
-    - |
-      if [ -f tsconfig.json ] && [ -f node_modules/.bin/tsc ]; then
-        bash "$JS_DEV_TOOLS_SCRIPTS/typecheck.sh"
-      else
-        echo "TypeScript not configured - skipping (add tsconfig.json + typescript to devDependencies)"
-      fi
+    - bash "$JS_DEV_TOOLS_SCRIPTS/typecheck.sh"
 
 js:quality:knip:
   extends:

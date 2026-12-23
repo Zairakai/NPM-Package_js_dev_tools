@@ -392,6 +392,14 @@ replace_gitlab_ci_placeholders() {
 # GitLab CI - NPM Package (.gitlab-ci.yml)
 # ================
 
+# The jobs of a pipeline file: its top level keys that are not a keyword of GitLab
+gitlab_ci_jobs() {
+  { grep -oE '^[^[:space:]#[{-][^#]*:([[:space:]]|$)' "$1" || true; } \
+    | sed -E 's/:[[:space:]]*$//' \
+    | sed -E '/^(after_script|before_script|cache|default|image|include|services|stages|variables|workflow)$/d' \
+    | sort -u
+}
+
 publish_gitlab_ci_npm() {
   local source="${DEV_TOOLS_ROOT}/stubs/gitlab-ci/gitlab-ci.yml.stub"
   local target="${PROJECT_ROOT}/.gitlab-ci.yml"
@@ -414,12 +422,21 @@ publish_gitlab_ci_npm() {
     fi
   fi
 
+  # Read before the file is replaced
+  local jobs_before=""
+  [[ -f "$target" ]] && jobs_before="$(gitlab_ci_jobs "$target")"
+
   cp "$source" "$target"
   replace_gitlab_ci_placeholders "$target"
 
   track_published ".gitlab-ci.yml"
   log_success "Published: .gitlab-ci.yml"
-  log_info "ref: 0.0.0 will be updated automatically on: ${PM} update @zairakai/js-dev-tools"
+
+  local lost
+  lost="$(comm -23 <(printf '%s\n' "$jobs_before") <(gitlab_ci_jobs "$target") | sed '/^$/d' | paste -sd ' ' -)"
+  if [[ -n "$lost" ]]; then
+    log_warning "Removed from .gitlab-ci.yml: ${lost}. Write the jobs of the project in .gitlab/ci/project.yml (the old file is in the backup)."
+  fi
 }
 
 # GitLab CI - Laravel App (.gitlab/pipeline-js-app.yml + inject .gitlab-ci.yml)

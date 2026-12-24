@@ -4,6 +4,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/config.sh"
+skip_if_disabled stylelint
 maybe_dockerize "$0" "$@"
 
 EXTRA_IGNORES=()
@@ -42,8 +43,7 @@ log_step "Checking: $STYLELINT_TARGET"
 
 # Skip gracefully if no matching files exist (stylelint v16 errors on empty glob)
 if ! has_files "${STYLELINT_ABSOLUTE[@]}"; then
-  log_info "No SCSS, CSS or Vue files found matching ${STYLELINT_TARGET} - skipping"
-  exit 0
+  skip_tool "No SCSS, CSS or Vue files found matching ${STYLELINT_TARGET}"
 fi
 
 STYLELINT_ARGS=()

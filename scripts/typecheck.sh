@@ -28,8 +28,12 @@ fi
 
 if [[ ! -f "${PROJECT_ROOT}/tsconfig.json" ]]; then
   # A Vue component without lang="ts" is JavaScript
-  if [[ -z "$(find_project_files '*.ts' '*.tsx')" ]] \
-    && ! find_project_files '*.vue' | xargs -r -d '\n' grep -qE 'lang=.ts'; then
+  typed_components=""
+  while IFS= read -r file; do
+    grep -qE 'lang=.ts' "$file" && typed_components="$file"
+  done < <(find_project_files '*.vue')
+
+  if [[ -z "$(find_project_files '*.ts' '*.tsx')" && -z "$typed_components" ]]; then
     skip_tool "No TypeScript file and no tsconfig.json"
   fi
 

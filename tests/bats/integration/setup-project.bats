@@ -487,3 +487,51 @@ setup_fake_extension_project() {
   assert_file_exists "${FAKE_PROJECT}/CONTRIBUTING.md"
   assert_file_exists "${FAKE_PROJECT}/SECURITY.md"
 }
+
+# Common root files
+# ================
+
+# Runs the setup in the fake project, named $1. The tests stay in it: they never write in this repository.
+setup_named_project() {
+  cd "$FAKE_PROJECT" || return 1
+  printf '{\n  "name": "%s"\n}\n' "$1" > package.json
+  run bash node_modules/@zairakai/js-dev-tools/scripts/setup-project.sh "${@:2}"
+  [ "$status" -eq 0 ]
+}
+
+@test "setup creates the root files of a @zairakai npm package" {
+  setup_named_project "@zairakai/sample"
+
+  cmp .npmrc "${PROJECT_ROOT}/.npmrc"
+  cmp .gitattributes "${PROJECT_ROOT}/.gitattributes"
+  cmp LICENSE "${PROJECT_ROOT}/LICENSE"
+}
+
+@test "setup writes no license in a package of another scope" {
+  setup_named_project "acme-sample"
+
+  assert_file_exists .npmrc
+  [ ! -e LICENSE ]
+}
+
+@test "setup keeps a modified root file, in CI too" {
+  echo "registry=https://example.test" > "${FAKE_PROJECT}/.npmrc"
+
+  CI=true setup_named_project "@zairakai/sample"
+
+  [ "$(cat .npmrc)" = "registry=https://example.test" ]
+}
+
+@test "setup --force replaces a modified root file" {
+  echo "registry=https://example.test" > "${FAKE_PROJECT}/.npmrc"
+
+  setup_named_project "@zairakai/sample" --force
+
+  cmp .npmrc "${PROJECT_ROOT}/.npmrc"
+}
+
+@test "the root stubs are the files of this package" {
+  cmp "${PROJECT_ROOT}/stubs/root/npmrc.stub" "${PROJECT_ROOT}/.npmrc"
+  cmp "${PROJECT_ROOT}/stubs/root/gitattributes.stub" "${PROJECT_ROOT}/.gitattributes"
+  cmp "${PROJECT_ROOT}/stubs/root/LICENSE.stub" "${PROJECT_ROOT}/LICENSE"
+}

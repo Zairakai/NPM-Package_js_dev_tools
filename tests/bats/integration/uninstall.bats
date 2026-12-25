@@ -212,3 +212,13 @@ uninstall() {
   [ "$(cat "${TEST_TEMP_DIR}/shared-editorconfig")" = "# shared" ]
 }
 
+@test "uninstall never removes the license of the project" {
+  printf '{\n  "name": "@zairakai/sample"\n}\n' > "${PROJECT}/package.json"
+  cp "${PROJECT_ROOT}/LICENSE" "${PROJECT}/LICENSE"
+
+  cd "$PROJECT"
+  run bash "${PACKAGE}/scripts/uninstall-package.sh" --force
+
+  [ "$status" -eq 0 ]
+  [ -f "${PROJECT}/LICENSE" ]
+}

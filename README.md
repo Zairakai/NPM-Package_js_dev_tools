@@ -50,7 +50,7 @@ One unified toolkit to set up JavaScript/TypeScript quality tooling. Context-awa
 | **Makefile** | Unified `make quality`, `make test`, `make ci` targets (delegated to core). |
 | **Shell Scripts** | Automated setup and config publishing. |
 
-On install, the `postinstall` script sets the project up (Makefile, `.editorconfig`, the ESLint baseline). What it does, what triggers it and how it keeps the files that a project already has are on the page [Install and setup](https://js-dev-tools-3fa149.gitlab.io/project/install/).
+On install, the `postinstall` script sets the project up (Makefile, `.editorconfig`, the ESLint baseline, and in an npm package `.npmrc`, `.gitattributes` and `LICENSE`). What it does, what triggers it and how it keeps the files that a project already has are on the page [Install and setup](https://js-dev-tools-3fa149.gitlab.io/project/install/).
 
 ## Documentation
 

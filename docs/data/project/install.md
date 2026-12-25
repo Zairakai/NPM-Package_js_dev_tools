@@ -28,7 +28,8 @@ The project type is read first: a project with `artisan` and `resources/js` is a
   1. `config/dev-tools/` is created.
   2. The `Makefile` is created when the project has none, or the includes of the package are added to the one it has (see below).
   3. `.editorconfig` is copied when the project has none.
-  4. The ESLint baseline is written in `config/dev-tools/eslint.config.js` when it is not there.
+  4. In an npm package, `.npmrc` and `.gitattributes` are copied when the project has none, and `LICENSE` too when the package is in the `@zairakai` scope. An existing file is kept, in CI too, and replaced only with `--force`, after a copy. `make uninstall` never removes `LICENSE`.
+  5. The ESLint baseline is written in `config/dev-tools/eslint.config.js` when it is not there.
 - **On every install and update**: if the `.gitlab-ci.yml` of the project includes the pipeline of this package, its `ref:` is set to the installed version.
 
 ## What triggers it

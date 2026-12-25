@@ -164,6 +164,16 @@ The tests do not use globals: `describe`, `it` and `expect` are imported from `v
 
 The files that are published, the rule for each kind of file, the thin files of the root and the full-stack case are on the page [Install and setup](https://js-dev-tools-3fa149.gitlab.io/project/install/).
 
+## Skipped tools
+
+A script ends well, with a "skipping" message, when the project has nothing for its tool: `typecheck` needs no
+`tsconfig.json` in a project without TypeScript. To leave a tool out on purpose, list it in `DEV_TOOLS_SKIP`
+(`eslint`, `stylelint`, `typecheck`, `test`), in the `Makefile` of the project or in the variables of its pipeline:
+
+```make
+export DEV_TOOLS_SKIP := stylelint
+```
+
 ## GitLab CI pipeline templates
 
 The published `.gitlab-ci.yml` of a package holds the installed version as its `ref`. It is written again by a publication:

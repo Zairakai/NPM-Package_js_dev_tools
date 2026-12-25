@@ -92,7 +92,7 @@ resolve_lint_target() {
 # Opt out with DEV_TOOLS_NO_DOCKER=true. Override image, target service/mount with
 # DEV_TOOLS_NODE_SERVICE / DEV_TOOLS_NODE_SERVICE_MOUNT if a project's compose
 # file diverges from the "node" / "/app" convention.
-DEV_TOOLS_DOCKER_ENV_VARS=(CI COVERAGE)
+DEV_TOOLS_DOCKER_ENV_VARS=(CI COVERAGE DEV_TOOLS_SKIP)
 
 maybe_dockerize() {
   local script_path="$1"
@@ -258,6 +258,37 @@ has_files() {
   return 1
 }
 export -f has_files
+
+# Skip rules, the same for every script
+# ----------------
+
+# Nothing to check: say why, and end well
+skip_tool() {
+  log_info "$1 - skipping"
+  exit 0
+}
+
+# A project leaves a tool out on purpose: DEV_TOOLS_SKIP="typecheck stylelint"
+skip_if_disabled() {
+  local tool="$1"
+
+  if [[ " ${DEV_TOOLS_SKIP:-} " == *" ${tool} "* ]]; then
+    skip_tool "${tool} is listed in DEV_TOOLS_SKIP"
+  fi
+}
+
+# The files of the project that match one of the names, without the dependencies and the builds
+find_project_files() {
+  local name
+  local names=()
+
+  for name in "$@"; do
+    names+=(-o -name "$name")
+  done
+
+  find "$PROJECT_ROOT" -mindepth 1 \( -name node_modules -o -name vendor -o -name dist -o -name build -o -name coverage \
+    -o -name docs -o -name storage -o -name .git \) -prune -o -type f \( "${names[@]:1}" \) -print
+}
 
 # ERROR COUNTER
 # ================

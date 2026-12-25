@@ -713,6 +713,7 @@ export function advisoryIssueBody(row, pipelineUrl, autoFix) {
   ].join('\n')
 }
 
+// Logging
 // ================
 
 const log = (message) => console.info(message)
@@ -947,6 +948,7 @@ function ncu(args) {
   ])
 }
 
+// Overrides
 // ================
 
 /** Raise the overrides that pin a vulnerable version, then install. Returns the raised ones. */
@@ -1320,6 +1322,7 @@ async function cascade(config) {
   }
 }
 
+// Issues
 // ================
 
 async function issueExists(title, token) {

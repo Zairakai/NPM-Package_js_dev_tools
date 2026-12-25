@@ -3,7 +3,7 @@
 # Zairakai NPM Dev Tools - Project Setup Script
 #
 # Usage:
-#   bash setup-project.sh                            # Normal setup (Makefile + .editorconfig + eslint baseline)
+#   bash setup-project.sh                            # Normal setup (Makefile, root files, eslint baseline)
 #   bash setup-project.sh --publish                  # Publish all configs to config/dev-tools/
 #   bash setup-project.sh --publish=quality          # Publish quality group (eslint)
 #   bash setup-project.sh --publish=style            # Publish style group (prettier, stylelint, ignore files)
@@ -78,7 +78,7 @@ for arg in "$@"; do
       echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
       echo "  Options"
       echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-      echo "  (no options)              Normal setup (Makefile + .editorconfig + eslint baseline)"
+      echo "  (no options)              Normal setup (Makefile + .editorconfig + eslint baseline, and for an npm package .npmrc, .gitattributes, LICENSE)"
       echo "  --publish                 Publish ALL configs to config/dev-tools/"
       echo "  --publish=<group>         Publish a config group"
       echo "  --publish=<key>           Publish a specific config"
@@ -280,6 +280,34 @@ setup_file() {
       log_success "Created: $name"
     fi
   fi
+}
+
+# Common Root Files
+# ================
+# The files that every npm package has at its root. They are stubs: npm never packs a .npmrc.
+# An existing file is kept, in CI too, and replaced only with --force, after a backup.
+
+setup_root_files() {
+  [[ "$PROJECT_TYPE" == "npm-package" ]] || return 0
+
+  local entry source target
+
+  while IFS= read -r entry; do
+    source="${DEV_TOOLS_ROOT}/stubs/root/${entry%%|*}"
+    target="${PROJECT_ROOT}/${entry#*|}"
+
+    if [[ -f "$target" ]] || [[ -L "$target" ]]; then
+      if [[ "$FORCE_OVERWRITE" != "true" ]] || [[ -L "$target" ]] || cmp -s "$source" "$target"; then
+        track_skipped "${entry#*|}"
+        continue
+      fi
+      backup_file "$target" 2>/dev/null && track_backed_up "${entry#*|}"
+    fi
+
+    cp "$source" "$target"
+    track_created "${entry#*|}"
+    log_success "Created: ${entry#*|}"
+  done < <(root_files)
 }
 
 # Governance Files Publisher
@@ -1018,6 +1046,8 @@ setup_project() {
 
     # .editorconfig (always copied - needed by IDEs)
     setup_file "${DEV_TOOLS_ROOT}/.editorconfig" "${PROJECT_ROOT}/.editorconfig" ".editorconfig"
+
+    setup_root_files
 
     # ESLint baseline (published config only)
     setup_file "${DEV_TOOLS_ROOT}/stubs/quality/eslint.config.js.stub" \

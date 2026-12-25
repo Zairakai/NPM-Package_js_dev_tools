@@ -87,6 +87,10 @@ plan() {
     fi
 
     case "$file" in
+      LICENSE)
+        # The license stays with the project, with or without the dev-tools
+        reason="license of the project"
+        ;;
       Makefile)
         # The Makefile that the setup generated goes; one with the project's own targets stays
         cmp -s "$mine" "$generated" && ours=true

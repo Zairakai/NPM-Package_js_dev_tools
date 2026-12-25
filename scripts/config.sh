@@ -408,3 +408,14 @@ if [[ ! -d "${PROJECT_ROOT}/node_modules" ]]; then
   log_error "Dependencies not installed. Run: ${PM} install"
   exit 1
 fi
+
+# The common root files of an npm package, one "<stub in stubs/root>|<file of the project>" per line.
+# The license names its author: it goes only in the packages of the @zairakai scope.
+root_files() {
+  echo "npmrc.stub|.npmrc"
+  echo "gitattributes.stub|.gitattributes"
+
+  if grep -qE '"name"[[:space:]]*:[[:space:]]*"@zairakai/' "${PROJECT_ROOT}/package.json" 2> /dev/null; then
+    echo "LICENSE.stub|LICENSE"
+  fi
+}

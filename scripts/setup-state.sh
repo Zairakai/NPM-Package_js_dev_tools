@@ -135,6 +135,13 @@ setup_generate() {
   if ! setup_is_fullstack; then
     cp "${DEV_TOOLS_ROOT}/.editorconfig" "${temporary}/.editorconfig"
   fi
+
+  if [[ "$PROJECT_TYPE" == "npm-package" ]]; then
+    local entry
+    while IFS= read -r entry; do
+      cp "${DEV_TOOLS_ROOT}/stubs/root/${entry%%|*}" "${temporary}/${entry#*|}"
+    done < <(root_files)
+  fi
 }
 
 # The files that the generation wrote, from the root of the project, in order
